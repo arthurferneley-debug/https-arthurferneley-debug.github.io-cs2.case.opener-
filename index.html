@@ -93,6 +93,42 @@
             background-position: center;
             background-size: cover;
         }
+        .chess-board {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            width: min(100%, 560px);
+            margin-inline: auto;
+            border: 4px solid #263044;
+            border-radius: 12px;
+            overflow: hidden;
+            aspect-ratio: 1;
+        }
+        .chess-square {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-size: clamp(20px, 5.3vw, 46px);
+            line-height: 1;
+            user-select: none;
+        }
+        .chess-square.light { background: #d7dce5; color: #172033; }
+        .chess-square.dark { background: #58677e; color: #f8fafc; }
+        .chess-square.selected { box-shadow: inset 0 0 0 4px #fbbf24; }
+        .chess-square.legal::after {
+            content: '';
+            position: absolute;
+            width: 23%;
+            height: 23%;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.7);
+        }
+        .chess-square.legal.has-piece::after {
+            width: 90%;
+            height: 90%;
+            background: transparent;
+            border: 4px solid rgba(16, 185, 129, 0.8);
+        }
         @keyframes liveDropIn {
             from { opacity: 0; transform: translateX(14px); }
             to { opacity: 1; transform: translateX(0); }
@@ -134,6 +170,7 @@
                 <button data-tab="trades" onclick="switchTab('trades')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Trades</button>
                 <button data-tab="market" onclick="switchTab('market')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Market</button>
                 <button data-tab="mines" onclick="switchTab('mines')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Mines</button>
+                <button data-tab="chess" onclick="switchTab('chess')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Chess</button>
                 <button data-tab="direct" onclick="switchTab('direct')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Direct</button>
                 <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1">
                     Inventory <span id="inv-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-bgDark text-slate-300">0</span>
@@ -382,6 +419,63 @@
                 <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 sm:p-5">
                     <div id="mines-status" class="text-xs font-bold text-slate-400 mb-3">Set your bet and start a round.</div>
                     <div id="mines-grid" class="mine-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PLAYER CHESS -->
+        <section id="view-chess" class="hidden">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-2xl font-black text-white">Chess Arena</h1>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider">Player vs Player</span>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-1">Challenge your connected friend to a wagered chess match.</p>
+                </div>
+                <div class="rounded-xl border border-borderSubtle bg-panelDark px-4 py-2 text-xs font-bold text-slate-300">
+                    Matches won <span id="chess-wins-count" class="ml-1 text-amber-300">0</span>
+                </div>
+            </div>
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 mb-4 text-xs leading-relaxed text-amber-100/80">
+                Both players stake the same amount. The winner receives both stakes; draws return each stake. This uses the Direct tab’s code-based connection and local simulator balances, so match results are not tamper-proof or real money.
+            </div>
+            <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 mb-4">
+                <div class="flex flex-col md:flex-row md:items-end gap-3">
+                    <div class="flex-1">
+                        <div id="chess-peer-status" class="text-xs font-bold text-slate-400 mb-2">Connect to a friend in Direct before challenging them.</div>
+                        <label for="chess-wager" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Your stake (friend matches this amount)</label>
+                        <div class="relative max-w-xs">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">$</span>
+                            <input id="chess-wager" type="number" min="0.10" step="0.01" value="10.00" class="w-full bg-bgDark border border-borderSubtle rounded-xl pl-7 pr-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                    <button id="chess-challenge-btn" onclick="sendChessChallenge()" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-bgDark text-xs font-black transition-colors">Create Challenge Code</button>
+                </div>
+                <div id="chess-created-code-wrap" class="hidden mt-3 rounded-xl border border-amber-500/20 bg-bgDark p-3">
+                    <div class="text-[9px] font-black uppercase tracking-widest text-amber-300">Challenge code</div>
+                    <div id="chess-created-code" class="text-lg font-black tracking-[0.2em] text-white mt-1"></div>
+                    <div id="chess-created-status" class="text-[10px] text-slate-400 mt-1"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-4">
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-3 sm:p-5">
+                    <div id="chess-match-status" class="text-center text-sm font-black text-white mb-3">No active match</div>
+                    <div id="chess-board" class="chess-board opacity-50 pointer-events-none"></div>
+                </div>
+                <div class="space-y-4">
+                    <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                        <div class="text-xs font-black uppercase tracking-wider text-slate-300 mb-2">Match details</div>
+                        <div id="chess-match-details" class="text-xs leading-relaxed text-slate-400">Connect to a friend, then create or accept a challenge.</div>
+                        <div class="mt-3 border-t border-borderSubtle pt-3">
+                            <div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Moves</div>
+                            <div id="chess-move-list" class="max-h-40 overflow-y-auto text-xs text-slate-300">—</div>
+                        </div>
+                    </div>
+                    <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                        <div class="text-xs font-black uppercase tracking-wider text-slate-300 mb-2">Challenge inbox</div>
+                        <div id="chess-incoming-requests" class="space-y-2 text-xs text-slate-500">No pending challenges.</div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -751,6 +845,7 @@
             equippedBanner: null,
             equippedBannerUid: null,
             equippedBadge: null,
+            chessWins: 0,
             mines: {
                 active: false,
                 mineCount: 5,
@@ -766,6 +861,7 @@
         let directPeerProfile = null;
         const directPending = new Map();
         const directIncoming = new Map();
+        let activeChessGame = null;
 
         let audioCtx = null;
         function ensureAudio() {
@@ -888,6 +984,7 @@
                     equippedBanner: state.equippedBanner,
                     equippedBannerUid: state.equippedBannerUid,
                     equippedBadge: state.equippedBadge,
+                    chessWins: state.chessWins,
                     liveDrops: state.liveDrops
                 }));
             } catch (e) {}
@@ -911,6 +1008,7 @@
                 if (parsed.equippedBanner) state.equippedBanner = parsed.equippedBanner;
                 if (typeof parsed.equippedBannerUid === 'string') state.equippedBannerUid = parsed.equippedBannerUid;
                 if (parsed.equippedBadge) state.equippedBadge = parsed.equippedBadge;
+                if (Number.isInteger(parsed.chessWins) && parsed.chessWins >= 0) state.chessWins = parsed.chessWins;
                 if (Array.isArray(parsed.liveDrops)) state.liveDrops = parsed.liveDrops.slice(0, 20);
             } catch (e) {}
         }
@@ -978,6 +1076,8 @@
             document.getElementById('balance-display').textContent = formatMoney(state.balance);
             document.getElementById('inv-count-badge').textContent = state.inventory.length;
             document.getElementById('my-listings-badge').textContent = state.myListings.length;
+            const chessWins = document.getElementById('chess-wins-count');
+            if (chessWins) chessWins.textContent = state.chessWins;
             const adminBal = document.getElementById('admin-current-balance');
             if (adminBal) adminBal.textContent = formatMoney(state.balance);
 
@@ -1103,7 +1203,7 @@
         }
 
         function switchTab(tab) {
-            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'direct', 'inventory'].forEach(t => {
+            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'chess', 'direct', 'inventory'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -1117,6 +1217,12 @@
             if (tab === 'mines') renderMinesGrid();
             if (tab === 'cases') renderLiveDrops();
             if (tab === 'direct') renderDirectTradeItems();
+            if (tab === 'chess') {
+                document.getElementById('chess-wins-count').textContent = state.chessWins;
+                updateChessConnectionUI();
+                renderChessBoard();
+                renderChessInbox();
+            }
         }
 
         /* =========================================================
@@ -1184,6 +1290,7 @@
                 if (status === 'failed' || status === 'disconnected' || status === 'closed') {
                     const statusEl = document.getElementById('direct-status');
                     if (statusEl) statusEl.textContent = `Connection ${status}.`;
+                    updateChessConnectionUI();
                     if (status === 'failed') closeDirectConnection(true);
                 }
             };
@@ -1195,6 +1302,7 @@
             channel.onopen = () => {
                 document.getElementById('direct-connected-panel').classList.remove('hidden');
                 document.getElementById('direct-status').textContent = 'Secure peer-to-peer data channel connected.';
+                updateChessConnectionUI();
                 channel.send(JSON.stringify({
                     type: 'hello',
                     name: getDirectDisplayName(),
@@ -1216,6 +1324,7 @@
             channel.onclose = () => {
                 if (directDataChannel === channel) {
                     document.getElementById('direct-status').textContent = 'Peer disconnected.';
+                    updateChessConnectionUI();
                     closeDirectConnection(true);
                 }
             };
@@ -1340,6 +1449,7 @@
                 empty.className = 'text-xs text-slate-500';
                 empty.textContent = 'No pending requests.';
                 container.appendChild(empty);
+                renderChessInbox();
                 return;
             }
             directIncoming.forEach((request, id) => {
@@ -1349,6 +1459,8 @@
                 label.className = 'text-xs text-slate-200';
                 if (request.type === 'battle-invite') {
                     label.textContent = `${request.name} challenged you to a ${request.cases.length}-case battle (${formatMoney(request.cost)} entry).`;
+                } else if (request.type === 'chess-invite') {
+                    label.textContent = `${request.name} sent chess challenge ${request.code} for ${formatMoney(request.wager)} each.`;
                 } else {
                     const offeredNames = request.offeredItems.map(item => item.name).join(', ') || 'no items';
                     label.textContent = `${request.name} offers ${offeredNames} + ${formatMoney(request.offerCash)} for your items + ${formatMoney(request.requestCash)}.`;
@@ -1367,6 +1479,476 @@
                 card.append(label, actions);
                 container.appendChild(card);
             });
+            renderChessInbox();
+        }
+
+        function renderChessInbox() {
+            const container = document.getElementById('chess-incoming-requests');
+            if (!container) return;
+            container.replaceChildren();
+            const challenges = Array.from(directIncoming.entries()).filter(([, request]) => request.type === 'chess-invite');
+            if (!challenges.length) {
+                container.textContent = 'No pending challenges.';
+                return;
+            }
+            challenges.forEach(([id, request]) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl border border-borderSubtle bg-bgDark p-3';
+                const label = document.createElement('div');
+                label.className = 'text-[11px] leading-relaxed text-slate-200';
+                label.textContent = `${request.name} • code ${request.code} • wager ${formatMoney(request.wager)} each`;
+                const actions = document.createElement('div');
+                actions.className = 'flex gap-2 mt-2';
+                const accept = document.createElement('button');
+                accept.className = 'px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold';
+                accept.textContent = 'Accept challenge';
+                accept.onclick = () => acceptDirectRequest(id);
+                const decline = document.createElement('button');
+                decline.className = 'px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold';
+                decline.textContent = 'Decline';
+                decline.onclick = () => declineDirectRequest(id);
+                actions.append(accept, decline);
+                card.append(label, actions);
+                container.appendChild(card);
+            });
+        }
+
+        const CHESS_PIECE_GLYPHS = {
+            K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+            k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+        };
+
+        function initialChessBoard() {
+            return [
+                'rnbqkbnr'.split(''),
+                'pppppppp'.split(''),
+                ...Array.from({ length: 4 }, () => Array(8).fill(null)),
+                'PPPPPPPP'.split(''),
+                'RNBQKBNR'.split('')
+            ];
+        }
+
+        function createChessGame(id, color, wager, code) {
+            activeChessGame = {
+                id,
+                code,
+                color,
+                wager,
+                board: initialChessBoard(),
+                turn: 'w',
+                selected: null,
+                selectedMoves: [],
+                castling: { K: true, Q: true, k: true, q: true },
+                enPassant: null,
+                halfmoveClock: 0,
+                moves: [],
+                positionCounts: {},
+                settled: false
+            };
+            const key = chessPositionKey(activeChessGame);
+            activeChessGame.positionCounts[key] = 1;
+            document.getElementById('chess-created-code-wrap').classList.remove('hidden');
+            document.getElementById('chess-created-code').textContent = code;
+            document.getElementById('chess-created-status').textContent = 'Challenge accepted — match in progress.';
+            document.getElementById('chess-match-details').textContent = `${directPeerProfile?.name || 'Friend'} • You are ${color === 'w' ? 'White' : 'Black'} • ${formatMoney(wager)} each • Pot ${formatMoney(wager * 2)}`;
+            document.getElementById('chess-match-status').textContent = 'White to move.';
+            document.getElementById('chess-move-list').textContent = '—';
+            renderChessBoard();
+            updateChessConnectionUI();
+            switchTab('chess');
+        }
+
+        function updateChessConnectionUI() {
+            const connected = !!directDataChannel && directDataChannel.readyState === 'open';
+            const waiting = Array.from(directPending.values()).some(pending => pending.type === 'chess-challenge');
+            const status = document.getElementById('chess-peer-status');
+            const button = document.getElementById('chess-challenge-btn');
+            if (status) status.textContent = connected
+                ? `Connected to ${directPeerProfile?.name || 'friend'}. Set a stake and create a challenge code.`
+                : 'Connect to a friend in Direct before challenging them.';
+            if (button) button.disabled = !connected || waiting || !!(activeChessGame && !activeChessGame.settled);
+            if (typeof state.chessWins === 'number') {
+                const wins = document.getElementById('chess-wins-count');
+                if (wins) wins.textContent = state.chessWins;
+            }
+        }
+
+        function sendChessChallenge() {
+            if (activeChessGame && !activeChessGame.settled) return showToast('Finish your current chess match first.', 'info');
+            const wagerValue = Number(document.getElementById('chess-wager').value);
+            if (!Number.isFinite(wagerValue) || wagerValue < 0.10) return showToast('Minimum chess stake is $0.10.', 'error');
+            const wager = Math.round(wagerValue * 100) / 100;
+            if (wager > state.balance) return showToast('You do not have enough balance for that stake.', 'error');
+            const id = uid();
+            const code = String(100000 + Math.floor(Math.random() * 900000));
+            const message = { type: 'chess-invite', id, code, name: getDirectDisplayName(), wager };
+            if (!sendDirectMessage(message)) return;
+            state.balance = Number((state.balance - wager).toFixed(2));
+            directPending.set(id, { type: 'chess-challenge', wager, code });
+            saveState();
+            updateHeaderUI();
+            updateChessConnectionUI();
+            document.getElementById('chess-created-code-wrap').classList.remove('hidden');
+            document.getElementById('chess-created-code').textContent = code;
+            document.getElementById('chess-created-status').textContent = 'Waiting for your friend to accept. Your stake is reserved.';
+            document.getElementById('chess-match-status').textContent = `Challenge ${code} sent — waiting for acceptance.`;
+        }
+
+        function chessPositionKey(game) {
+            const board = game.board.map(row => row.map(piece => piece || '-').join('')).join('/');
+            const castling = `${game.castling.K ? 'K' : ''}${game.castling.Q ? 'Q' : ''}${game.castling.k ? 'k' : ''}${game.castling.q ? 'q' : ''}` || '-';
+            return `${board} ${game.turn} ${castling} ${game.enPassant === null ? '-' : chessSquareName(game.enPassant)}`;
+        }
+
+        function chessSquareName(index) {
+            return `${'abcdefgh'[index % 8]}${8 - Math.floor(index / 8)}`;
+        }
+
+        function chessCopyPosition(game) {
+            return {
+                board: game.board.map(row => row.slice()),
+                turn: game.turn,
+                castling: { ...game.castling },
+                enPassant: game.enPassant,
+                halfmoveClock: game.halfmoveClock
+            };
+        }
+
+        function chessPieceColor(piece) {
+            if (!piece) return null;
+            return piece === piece.toUpperCase() ? 'w' : 'b';
+        }
+
+        function chessFindKing(board, color) {
+            const king = color === 'w' ? 'K' : 'k';
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    if (board[row][col] === king) return row * 8 + col;
+                }
+            }
+            return -1;
+        }
+
+        function chessIsAttacked(board, targetIndex, byColor) {
+            const row = Math.floor(targetIndex / 8);
+            const col = targetIndex % 8;
+            const pawnRow = row + (byColor === 'w' ? 1 : -1);
+            const pawn = byColor === 'w' ? 'P' : 'p';
+            for (const dc of [-1, 1]) {
+                const pc = col + dc;
+                if (pawnRow >= 0 && pawnRow < 8 && pc >= 0 && pc < 8 && board[pawnRow][pc] === pawn) return true;
+            }
+            const knight = byColor === 'w' ? 'N' : 'n';
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                const r = row + dr, c = col + dc;
+                if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] === knight) return true;
+            }
+            const king = byColor === 'w' ? 'K' : 'k';
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (!dr && !dc) continue;
+                    const r = row + dr, c = col + dc;
+                    if (r >= 0 && r < 8 && c >= 0 && c < 8 && board[r][c] === king) return true;
+                }
+            }
+            const rays = [
+                [-1,0,'rq'], [1,0,'rq'], [0,-1,'rq'], [0,1,'rq'],
+                [-1,-1,'bq'], [-1,1,'bq'], [1,-1,'bq'], [1,1,'bq']
+            ];
+            for (const [dr, dc, types] of rays) {
+                let r = row + dr, c = col + dc, distance = 1;
+                while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                    const piece = board[r][c];
+                    if (piece) {
+                        if (chessPieceColor(piece) === byColor) {
+                            const type = piece.toLowerCase();
+                            if (types.includes(type) || (type === 'p' && distance === 1 && dr === (byColor === 'w' ? -1 : 1) && Math.abs(dc) === 1)) return true;
+                        }
+                        break;
+                    }
+                    r += dr; c += dc; distance++;
+                }
+            }
+            return false;
+        }
+
+        function chessInCheck(board, color) {
+            const king = chessFindKing(board, color);
+            return king < 0 || chessIsAttacked(board, king, color === 'w' ? 'b' : 'w');
+        }
+
+        function chessPseudoMoves(game, fromIndex) {
+            const board = game.board;
+            const result = [];
+            const start = fromIndex === undefined ? 0 : fromIndex;
+            const end = fromIndex === undefined ? 64 : fromIndex + 1;
+            const add = (from, to, promotion = null) => {
+                if (to < 0 || to >= 64) return;
+                const target = board[Math.floor(to / 8)][to % 8];
+                if (target && chessPieceColor(target) === chessPieceColor(board[Math.floor(from / 8)][from % 8])) return;
+                result.push({ from, to, promotion });
+            };
+
+            for (let index = start; index < end; index++) {
+                const row = Math.floor(index / 8), col = index % 8;
+                const piece = board[row][col];
+                if (!piece || chessPieceColor(piece) !== game.turn) continue;
+                const type = piece.toLowerCase();
+                if (type === 'p') {
+                    const direction = game.turn === 'w' ? -1 : 1;
+                    const startRow = game.turn === 'w' ? 6 : 1;
+                    const promotionRow = game.turn === 'w' ? 0 : 7;
+                    const oneRow = row + direction;
+                    if (oneRow >= 0 && oneRow < 8 && !board[oneRow][col]) {
+                        const to = oneRow * 8 + col;
+                        add(index, to, oneRow === promotionRow ? 'q' : null);
+                        const twoRow = row + direction * 2;
+                        if (row === startRow && !board[twoRow][col]) add(index, twoRow * 8 + col);
+                    }
+                    for (const dc of [-1, 1]) {
+                        const c = col + dc;
+                        if (c < 0 || c > 7 || oneRow < 0 || oneRow > 7) continue;
+                        const target = board[oneRow][c];
+                        const to = oneRow * 8 + c;
+                        if ((target && chessPieceColor(target) !== game.turn) || game.enPassant === to) {
+                            add(index, to, oneRow === promotionRow ? 'q' : null);
+                        }
+                    }
+                } else if (type === 'n') {
+                    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                        const r = row + dr, c = col + dc;
+                        if (r >= 0 && r < 8 && c >= 0 && c < 8) add(index, r * 8 + c);
+                    }
+                } else if (type === 'k') {
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (!dr && !dc) continue;
+                            const r = row + dr, c = col + dc;
+                            if (r >= 0 && r < 8 && c >= 0 && c < 8) add(index, r * 8 + c);
+                        }
+                    }
+                    const home = game.turn === 'w' ? 60 : 4;
+                    const rook = game.turn === 'w' ? 'R' : 'r';
+                    const enemy = game.turn === 'w' ? 'b' : 'w';
+                    if (index === home && !chessInCheck(board, game.turn)) {
+                        const kingRight = game.turn === 'w' ? 'K' : 'k';
+                        const queenRight = game.turn === 'w' ? 'Q' : 'q';
+                        if (game.castling[kingRight] && board[row][7] === rook && !board[row][5] && !board[row][6]
+                            && !chessIsAttacked(board, row * 8 + 5, enemy) && !chessIsAttacked(board, row * 8 + 6, enemy)) add(index, row * 8 + 6);
+                        if (game.castling[queenRight] && board[row][0] === rook && !board[row][1] && !board[row][2] && !board[row][3]
+                            && !chessIsAttacked(board, row * 8 + 3, enemy) && !chessIsAttacked(board, row * 8 + 2, enemy)) add(index, row * 8 + 2);
+                    }
+                } else {
+                    const directions = type === 'b' ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+                        : type === 'r' ? [[-1,0],[1,0],[0,-1],[0,1]]
+                        : [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]];
+                    for (const [dr, dc] of directions) {
+                        let r = row + dr, c = col + dc;
+                        while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+                            const target = board[r][c];
+                            if (target && chessPieceColor(target) === game.turn) break;
+                            add(index, r * 8 + c);
+                            if (target) break;
+                            r += dr; c += dc;
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+        function chessApplyMove(game, move) {
+            const fromRow = Math.floor(move.from / 8), fromCol = move.from % 8;
+            const toRow = Math.floor(move.to / 8), toCol = move.to % 8;
+            const piece = game.board[fromRow][fromCol];
+            const target = game.board[toRow][toCol];
+            const color = chessPieceColor(piece);
+            const isPawn = piece.toLowerCase() === 'p';
+            const isEnPassant = isPawn && game.enPassant === move.to && fromCol !== toCol && !target;
+            game.board[fromRow][fromCol] = null;
+            if (isEnPassant) game.board[fromRow][toCol] = null;
+            if (piece.toLowerCase() === 'k' && Math.abs(toCol - fromCol) === 2) {
+                const rookFrom = toCol > fromCol ? 7 : 0;
+                const rookTo = toCol > fromCol ? toCol - 1 : toCol + 1;
+                game.board[toRow][rookTo] = game.board[toRow][rookFrom];
+                game.board[toRow][rookFrom] = null;
+            }
+            let placed = piece;
+            if (isPawn && (toRow === 0 || toRow === 7)) placed = color === 'w' ? 'Q' : 'q';
+            game.board[toRow][toCol] = placed;
+
+            if (piece === 'K') { game.castling.K = false; game.castling.Q = false; }
+            if (piece === 'k') { game.castling.k = false; game.castling.q = false; }
+            if (piece === 'R' && move.from === 56) game.castling.Q = false;
+            if (piece === 'R' && move.from === 63) game.castling.K = false;
+            if (piece === 'r' && move.from === 0) game.castling.q = false;
+            if (piece === 'r' && move.from === 7) game.castling.k = false;
+            if (target === 'R' && move.to === 56) game.castling.Q = false;
+            if (target === 'R' && move.to === 63) game.castling.K = false;
+            if (target === 'r' && move.to === 0) game.castling.q = false;
+            if (target === 'r' && move.to === 7) game.castling.k = false;
+
+            game.enPassant = isPawn && Math.abs(toRow - fromRow) === 2 ? (move.from + move.to) / 2 : null;
+            game.halfmoveClock = isPawn || target || isEnPassant ? 0 : game.halfmoveClock + 1;
+            game.turn = color === 'w' ? 'b' : 'w';
+        }
+
+        function chessLegalMoves(game, fromIndex) {
+            return chessPseudoMoves(game, fromIndex).filter(move => {
+                const next = chessCopyPosition(game);
+                chessApplyMove(next, move);
+                return !chessInCheck(next.board, game.turn);
+            });
+        }
+
+        function chessTerminalResult(game) {
+            const legal = chessLegalMoves(game);
+            if (legal.length === 0) {
+                return chessInCheck(game.board, game.turn)
+                    ? { outcome: 'checkmate', winnerColor: game.turn === 'w' ? 'b' : 'w' }
+                    : { outcome: 'draw', winnerColor: null };
+            }
+            if (game.halfmoveClock >= 100) return { outcome: 'draw', winnerColor: null };
+            const key = chessPositionKey(game);
+            if ((game.positionCounts[key] || 0) >= 3) return { outcome: 'draw', winnerColor: null };
+            const remaining = game.board.flat().filter(Boolean);
+            if (remaining.every(piece => ['k', 'b', 'n'].includes(piece.toLowerCase()))
+                && remaining.filter(piece => ['b', 'n'].includes(piece.toLowerCase())).length <= 1) {
+                return { outcome: 'draw', winnerColor: null };
+            }
+            if (remaining.every(piece => ['k', 'b'].includes(piece.toLowerCase()))) {
+                const bishops = [];
+                game.board.forEach((rank, row) => rank.forEach((piece, col) => {
+                    if (piece && piece.toLowerCase() === 'b') bishops.push((row + col) % 2);
+                }));
+                if (bishops.length && bishops.every(squareColor => squareColor === bishops[0])) {
+                    return { outcome: 'draw', winnerColor: null };
+                }
+            }
+            return null;
+        }
+
+        function renderChessBoard() {
+            const container = document.getElementById('chess-board');
+            if (!container) return;
+            const board = activeChessGame ? activeChessGame.board : initialChessBoard();
+            container.replaceChildren();
+            for (let index = 0; index < 64; index++) {
+                const row = Math.floor(index / 8), col = index % 8;
+                const displayIndex = activeChessGame?.color === 'b' ? (7 - row) * 8 + (7 - col) : index;
+                const piece = board[Math.floor(displayIndex / 8)][displayIndex % 8];
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `chess-square ${(Math.floor(displayIndex / 8) + displayIndex % 8) % 2 ? 'dark' : 'light'}`;
+                button.setAttribute('aria-label', `${chessSquareName(displayIndex)}${piece ? ` ${piece}` : ''}`);
+                if (piece) button.textContent = CHESS_PIECE_GLYPHS[piece];
+                const game = activeChessGame;
+                if (game && !game.settled) {
+                    if (game.selected === displayIndex) button.classList.add('selected');
+                    const isLegal = game.selectedMoves.some(move => move.to === displayIndex);
+                    if (isLegal) {
+                        button.classList.add('legal');
+                        if (piece) button.classList.add('has-piece');
+                    }
+                    button.onclick = () => selectChessSquare(displayIndex);
+                } else {
+                    button.disabled = true;
+                }
+                container.appendChild(button);
+            }
+            container.classList.toggle('opacity-50', !activeChessGame || activeChessGame.settled);
+            container.classList.toggle('pointer-events-none', !activeChessGame || activeChessGame.settled);
+        }
+
+        function selectChessSquare(index) {
+            const game = activeChessGame;
+            if (!game || game.settled || game.turn !== game.color) return;
+            const selectedMove = game.selectedMoves.find(move => move.to === index);
+            if (selectedMove && game.selected !== null) {
+                const moveMessage = { type: 'chess-move', gameId: game.id, from: selectedMove.from, to: selectedMove.to };
+                if (!sendDirectMessage(moveMessage)) return;
+                commitChessMove(selectedMove);
+                return;
+            }
+            const piece = game.board[Math.floor(index / 8)][index % 8];
+            if (piece && chessPieceColor(piece) === game.color) {
+                game.selected = index;
+                game.selectedMoves = chessLegalMoves(game, index);
+            } else {
+                game.selected = null;
+                game.selectedMoves = [];
+            }
+            renderChessBoard();
+        }
+
+        function commitChessMove(move) {
+            const game = activeChessGame;
+            const color = game.turn;
+            const piece = game.board[Math.floor(move.from / 8)][move.from % 8];
+            const captured = game.board[Math.floor(move.to / 8)][move.to % 8];
+            const isCapture = !!captured || (piece.toLowerCase() === 'p' && game.enPassant === move.to && move.from % 8 !== move.to % 8);
+            chessApplyMove(game, move);
+            game.selected = null;
+            game.selectedMoves = [];
+            const notation = `${chessSquareName(move.from)}${isCapture ? 'x' : '-'}${chessSquareName(move.to)}${move.promotion ? '=Q' : ''}`;
+            game.moves.push({ color, notation });
+            const key = chessPositionKey(game);
+            game.positionCounts[key] = (game.positionCounts[key] || 0) + 1;
+            updateChessMoveList();
+            renderChessBoard();
+            const terminal = chessTerminalResult(game);
+            if (terminal) {
+                finishChessMatch(terminal.outcome, terminal.winnerColor);
+                return;
+            }
+            const inCheck = chessInCheck(game.board, game.turn);
+            document.getElementById('chess-match-status').textContent = `${game.turn === 'w' ? 'White' : 'Black'} to move${inCheck ? ' — CHECK!' : ''}${game.turn === game.color ? ' (your move)' : ''}`;
+        }
+
+        function updateChessMoveList() {
+            const list = document.getElementById('chess-move-list');
+            if (!activeChessGame || !activeChessGame.moves.length) {
+                list.textContent = '—';
+                return;
+            }
+            list.textContent = activeChessGame.moves.map((move, index) =>
+                `${move.color === 'w' ? `${Math.floor(index / 2) + 1}.` : ''} ${move.notation}`
+            ).join(' ');
+        }
+
+        function finishChessMatch(outcome, winnerColor) {
+            const game = activeChessGame;
+            if (!game || game.settled) return;
+            game.settled = true;
+            let resultText;
+            if (outcome === 'draw') {
+                state.balance = Number((state.balance + game.wager).toFixed(2));
+                resultText = `Draw — your ${formatMoney(game.wager)} stake is returned.`;
+            } else if (winnerColor === game.color) {
+                state.balance = Number((state.balance + game.wager * 2).toFixed(2));
+                state.chessWins += 1;
+                resultText = `Checkmate! You win ${formatMoney(game.wager * 2)}.`;
+            } else {
+                resultText = 'Checkmate — your opponent wins the pot.';
+            }
+            document.getElementById('chess-match-status').textContent = resultText;
+            document.getElementById('chess-created-status').textContent = resultText;
+            document.getElementById('chess-wins-count').textContent = state.chessWins;
+            saveState();
+            updateHeaderUI();
+            updateChessConnectionUI();
+            renderChessBoard();
+        }
+
+        function receiveChessMove(message) {
+            const game = activeChessGame;
+            if (!game || game.settled || message.gameId !== game.id || game.turn === game.color) return;
+            if (!Number.isInteger(message.from) || !Number.isInteger(message.to) || message.from < 0 || message.from > 63 || message.to < 0 || message.to > 63) {
+                return showToast('Received an invalid chess move.', 'error');
+            }
+            const move = chessLegalMoves(game, message.from).find(candidate => candidate.to === message.to);
+            if (!move) return showToast('The other player sent an illegal chess move.', 'error');
+            commitChessMove(move);
         }
 
         function sendDirectBattleInvite() {
@@ -1511,7 +2093,27 @@
                 renderDirectRequests();
                 return;
             }
-            if (message.type === 'request-declined' || message.type === 'trade-accepted' || message.type === 'battle-accepted' || message.type === 'battle-result') {
+            if (message.type === 'chess-invite') {
+                const wager = Number(message.wager);
+                if (typeof message.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(message.id)
+                    || typeof message.code !== 'string' || !/^\d{6}$/.test(message.code)
+                    || !Number.isFinite(wager) || wager < 0.10 || wager > 1000000) {
+                    return showToast('Received an invalid chess challenge.', 'error');
+                }
+                directIncoming.set(message.id, {
+                    type: 'chess-invite',
+                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
+                    code: message.code,
+                    wager: Math.round(wager * 100) / 100
+                });
+                renderDirectRequests();
+                return;
+            }
+            if (message.type === 'chess-move') {
+                receiveChessMove(message);
+                return;
+            }
+            if (message.type === 'request-declined' || message.type === 'trade-accepted' || message.type === 'battle-accepted' || message.type === 'battle-result' || message.type === 'chess-accepted') {
                 handleDirectResponse(message);
             }
         }
@@ -1519,6 +2121,18 @@
         function acceptDirectRequest(id) {
             const request = directIncoming.get(id);
             if (!request) return;
+            if (request.type === 'chess-invite') {
+                if (activeChessGame && !activeChessGame.settled) return showToast('Finish your current chess match first.', 'info');
+                if (state.balance < request.wager) return showToast('Not enough balance to match this stake.', 'error');
+                if (!sendDirectMessage({ type: 'chess-accepted', id, code: request.code })) return;
+                state.balance = Number((state.balance - request.wager).toFixed(2));
+                directIncoming.delete(id);
+                saveState();
+                updateHeaderUI();
+                createChessGame(id, 'b', request.wager, request.code);
+                renderDirectRequests();
+                return;
+            }
             if (request.type === 'battle-invite') {
                 if (!request.cases.length || request.cases.some(item => !item)) return showToast('One or more cases are unavailable in your simulator.', 'error');
                 const cost = request.cases.reduce((total, item) => total + item.price, 0);
@@ -1571,10 +2185,19 @@
         function handleDirectResponse(message) {
             const pending = directPending.get(message.id);
             if (!pending) return;
+            if (message.type === 'chess-accepted' && pending.type === 'chess-challenge') {
+                if (message.code !== pending.code || (activeChessGame && !activeChessGame.settled)) return;
+                directPending.delete(message.id);
+                createChessGame(message.id, 'w', pending.wager, pending.code);
+                return;
+            }
             if (message.type === 'request-declined') {
                 refundDirectPending(pending);
                 directPending.delete(message.id);
                 document.getElementById('direct-status').textContent = 'Your request was declined; your reserved items and cash were returned.';
+                document.getElementById('chess-created-status').textContent = 'Challenge declined; your stake was returned.';
+                document.getElementById('chess-match-status').textContent = 'Challenge declined.';
+                updateChessConnectionUI();
                 return;
             }
             if (message.type === 'trade-accepted' && pending.type === 'trade') {
@@ -1631,6 +2254,8 @@
         function refundDirectPending(pending) {
             if (pending.type === 'battle' || pending.type === 'battle-receiver') {
                 state.balance += pending.cost;
+            } else if (pending.type === 'chess-challenge') {
+                state.balance = Number((state.balance + pending.wager).toFixed(2));
             } else if (pending.type === 'trade') {
                 state.balance += pending.offerCash;
                 state.inventory.unshift(...pending.offeredItems);
@@ -1645,6 +2270,15 @@
             if (refundPending) directPending.forEach(pending => refundDirectPending(pending));
             directPending.clear();
             directIncoming.clear();
+            if (refundPending && activeChessGame && !activeChessGame.settled) {
+                activeChessGame.settled = true;
+                state.balance = Number((state.balance + activeChessGame.wager).toFixed(2));
+                document.getElementById('chess-match-status').textContent = 'Connection lost — your stake has been returned.';
+                document.getElementById('chess-created-status').textContent = 'Connection lost — your stake has been returned.';
+                saveState();
+                updateHeaderUI();
+                renderChessBoard();
+            }
             if (directDataChannel && directDataChannel.readyState !== 'closed') directDataChannel.close();
             if (directPeerConnection && directPeerConnection.signalingState !== 'closed') directPeerConnection.close();
             directDataChannel = null;
@@ -1653,6 +2287,7 @@
             document.getElementById('direct-connected-panel').classList.add('hidden');
             document.getElementById('direct-status').textContent = refundPending ? 'Disconnected. Any pending offers were returned.' : 'Disconnected.';
             renderDirectRequests();
+            updateChessConnectionUI();
         }
 
         /* =========================================================
