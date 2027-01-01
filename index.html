@@ -441,6 +441,38 @@
                 Both players stake the same amount. The winner receives both stakes; draws return each stake. Exchange the chess offer/answer codes privately and stay connected while you play. Wagers use local simulator balances, so results are not tamper-proof or real money.
             </div>
             <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 mb-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-3">
+                    <div>
+                        <h2 class="text-sm font-black text-white">Play a free bot</h2>
+                        <p class="text-[10px] text-slate-400 mt-1">No connection or wager required. Choose a level to start a local game.</p>
+                    </div>
+                    <label class="text-[10px] font-bold text-slate-400">Play as
+                        <select id="chess-bot-color" class="ml-1 bg-bgDark border border-borderSubtle rounded-lg px-2 py-1.5 text-xs text-white">
+                            <option value="w">White</option>
+                            <option value="b">Black</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+                    <button onclick="startChessBotGame(1)" class="rounded-xl border border-borderSubtle bg-bgDark hover:border-emerald-500/40 p-3 text-left transition-colors">
+                        <div class="flex items-center justify-between"><span class="text-sm font-black text-white">Pawn Patrol</span><span class="text-[9px] font-black text-emerald-300">FREE</span></div>
+                        <div class="text-[10px] text-slate-400 mt-1">Beginner · 400</div>
+                    </button>
+                    <button onclick="startChessBotGame(2)" class="rounded-xl border border-borderSubtle bg-bgDark hover:border-sky-500/40 p-3 text-left transition-colors">
+                        <div class="flex items-center justify-between"><span class="text-sm font-black text-white">Knight Shift</span><span class="text-[9px] font-black text-emerald-300">FREE</span></div>
+                        <div class="text-[10px] text-slate-400 mt-1">Casual · 800</div>
+                    </button>
+                    <button onclick="startChessBotGame(3)" class="rounded-xl border border-borderSubtle bg-bgDark hover:border-violet-500/40 p-3 text-left transition-colors">
+                        <div class="flex items-center justify-between"><span class="text-sm font-black text-white">Tactician</span><span class="text-[9px] font-black text-emerald-300">FREE</span></div>
+                        <div class="text-[10px] text-slate-400 mt-1">Challenger · 1200</div>
+                    </button>
+                    <button onclick="startChessBotGame(4)" class="rounded-xl border border-borderSubtle bg-bgDark hover:border-rose-500/40 p-3 text-left transition-colors">
+                        <div class="flex items-center justify-between"><span class="text-sm font-black text-white">Grandmaster Gray</span><span class="text-[9px] font-black text-emerald-300">FREE</span></div>
+                        <div class="text-[10px] text-slate-400 mt-1">Expert · 1600</div>
+                    </button>
+                </div>
+            </div>
+            <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 mb-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div>
                         <h2 class="text-sm font-black text-white">Chess connection</h2>
@@ -1734,7 +1766,7 @@
                 saveState();
                 updateHeaderUI();
             }
-            if (refundPending && activeChessGame && !activeChessGame.settled) {
+            if (refundPending && activeChessGame && activeChessGame.mode !== 'bot' && !activeChessGame.settled) {
                 activeChessGame.settled = true;
                 state.balance = Number((state.balance + activeChessGame.wager).toFixed(2));
                 document.getElementById('chess-match-status').textContent = 'Connection lost — your stake has been returned.';
@@ -1770,12 +1802,15 @@
             ];
         }
 
-        function createChessGame(id, color, wager, code) {
+        function createChessGame(id, color, wager, code, mode = 'online', botLevel = null, botName = null) {
             activeChessGame = {
                 id,
                 code,
                 color,
                 wager,
+                mode,
+                botLevel,
+                botName,
                 board: initialChessBoard(),
                 turn: 'w',
                 selected: null,
@@ -1785,19 +1820,40 @@
                 halfmoveClock: 0,
                 moves: [],
                 positionCounts: {},
+                botThinking: false,
                 settled: false
             };
             const key = chessPositionKey(activeChessGame);
             activeChessGame.positionCounts[key] = 1;
             document.getElementById('chess-created-code-wrap').classList.remove('hidden');
-            document.getElementById('chess-created-code').textContent = code;
-            document.getElementById('chess-created-status').textContent = 'Challenge accepted — match in progress.';
-            document.getElementById('chess-match-details').textContent = `${chessPeerName || 'Friend'} • You are ${color === 'w' ? 'White' : 'Black'} • ${formatMoney(wager)} each • Pot ${formatMoney(wager * 2)}`;
-            document.getElementById('chess-match-status').textContent = 'White to move.';
+            document.getElementById('chess-created-code').textContent = mode === 'bot' ? 'FREE MATCH' : code;
+            document.getElementById('chess-created-status').textContent = mode === 'bot'
+                ? `Free game vs ${botName} — no wager.`
+                : 'Challenge accepted — match in progress.';
+            document.getElementById('chess-match-details').textContent = mode === 'bot'
+                ? `${botName} • You are ${color === 'w' ? 'White' : 'Black'} • Free match`
+                : `${chessPeerName || 'Friend'} • You are ${color === 'w' ? 'White' : 'Black'} • ${formatMoney(wager)} each • Pot ${formatMoney(wager * 2)}`;
+            document.getElementById('chess-match-status').textContent = `${color === 'w' ? 'White' : 'Black'} to move${color === 'w' ? ' — your move.' : ' — opponent to move.'}`;
             document.getElementById('chess-move-list').textContent = '—';
             renderChessBoard();
             updateChessConnectionUI();
             switchTab('chess');
+            if (mode === 'bot' && color === 'b') setTimeout(() => playChessBotMove(id), 250);
+        }
+
+        const CHESS_BOTS = [
+            { name: 'Pawn Patrol', level: 1, depth: 0 },
+            { name: 'Knight Shift', level: 2, depth: 1 },
+            { name: 'Tactician', level: 3, depth: 2 },
+            { name: 'Grandmaster Gray', level: 4, depth: 3 }
+        ];
+
+        function startChessBotGame(level) {
+            if (!Number.isInteger(level) || level < 1 || level > CHESS_BOTS.length) return;
+            if (activeChessGame && !activeChessGame.settled) return showToast('Finish your current chess match first.', 'info');
+            const bot = CHESS_BOTS[level - 1];
+            const color = document.getElementById('chess-bot-color').value === 'b' ? 'b' : 'w';
+            createChessGame(`bot-${uid()}`, color, 0, 'FREE', 'bot', bot.level, bot.name);
         }
 
         function updateChessConnectionUI() {
@@ -2075,6 +2131,87 @@
             return null;
         }
 
+        function evaluateChessPosition(game, perspective) {
+            const values = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+            let score = 0;
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = game.board[row][col];
+                    if (!piece) continue;
+                    const color = chessPieceColor(piece);
+                    const type = piece.toLowerCase();
+                    const sign = color === perspective ? 1 : -1;
+                    const centerDistance = Math.abs(3.5 - row) + Math.abs(3.5 - col);
+                    const centerBonus = ['n', 'b'].includes(type) ? (7 - centerDistance) * 5 : 0;
+                    const pawnAdvance = type === 'p' ? (color === 'w' ? 6 - row : row - 1) * 5 : 0;
+                    score += sign * (values[type] + centerBonus + pawnAdvance);
+                }
+            }
+            return score;
+        }
+
+        function searchChessPosition(game, depth, alpha, beta, perspective) {
+            const moves = chessLegalMoves(game);
+            if (!moves.length) {
+                if (!chessInCheck(game.board, game.turn)) return 0;
+                return game.turn === perspective ? -100000 - depth : 100000 + depth;
+            }
+            if (depth <= 0) return evaluateChessPosition(game, perspective);
+
+            const maximizing = game.turn === perspective;
+            let best = maximizing ? -Infinity : Infinity;
+            for (const move of moves) {
+                const next = chessCopyPosition(game);
+                chessApplyMove(next, move);
+                const score = searchChessPosition(next, depth - 1, alpha, beta, perspective);
+                if (maximizing) {
+                    best = Math.max(best, score);
+                    alpha = Math.max(alpha, best);
+                } else {
+                    best = Math.min(best, score);
+                    beta = Math.min(beta, best);
+                }
+                if (beta <= alpha) break;
+            }
+            return best;
+        }
+
+        function chooseChessBotMove(game) {
+            const botColor = game.color === 'w' ? 'b' : 'w';
+            const legal = chessLegalMoves(game);
+            if (!legal.length) return null;
+            const bot = CHESS_BOTS[game.botLevel - 1] || CHESS_BOTS[0];
+            if (bot.depth === 0) return legal[Math.floor(Math.random() * legal.length)];
+
+            const noise = [0, 130, 55, 12, 2][game.botLevel] || 0;
+            let bestScore = botColor === 'w' ? -Infinity : Infinity;
+            let bestMoves = [];
+            for (const move of legal) {
+                const next = chessCopyPosition(game);
+                chessApplyMove(next, move);
+                const score = searchChessPosition(next, bot.depth - 1, -Infinity, Infinity, botColor)
+                    + (Math.random() - 0.5) * noise;
+                const isBetter = botColor === 'w' ? score > bestScore : score < bestScore;
+                if (isBetter) {
+                    bestScore = score;
+                    bestMoves = [move];
+                } else if (Math.abs(score - bestScore) < 1) {
+                    bestMoves.push(move);
+                }
+            }
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)] || legal[0];
+        }
+
+        function playChessBotMove(gameId) {
+            const game = activeChessGame;
+            if (!game || game.id !== gameId || game.mode !== 'bot' || game.settled
+                || game.turn === game.color || game.botThinking) return;
+            game.botThinking = true;
+            const move = chooseChessBotMove(game);
+            game.botThinking = false;
+            if (move) commitChessMove(move);
+        }
+
         function renderChessBoard() {
             const container = document.getElementById('chess-board');
             if (!container) return;
@@ -2113,7 +2250,7 @@
             const selectedMove = game.selectedMoves.find(move => move.to === index);
             if (selectedMove && game.selected !== null) {
                 const moveMessage = { type: 'chess-move', gameId: game.id, from: selectedMove.from, to: selectedMove.to };
-                if (!sendChessMessage(moveMessage)) return;
+                if (game.mode !== 'bot' && !sendChessMessage(moveMessage)) return;
                 commitChessMove(selectedMove);
                 return;
             }
@@ -2149,7 +2286,14 @@
                 return;
             }
             const inCheck = chessInCheck(game.board, game.turn);
-            document.getElementById('chess-match-status').textContent = `${game.turn === 'w' ? 'White' : 'Black'} to move${inCheck ? ' — CHECK!' : ''}${game.turn === game.color ? ' (your move)' : ''}`;
+            const turnText = `${game.turn === 'w' ? 'White' : 'Black'} to move${inCheck ? ' — CHECK!' : ''}`;
+            document.getElementById('chess-match-status').textContent = game.mode === 'bot' && game.turn !== game.color
+                ? `${turnText} — ${game.botName} thinking...`
+                : `${turnText}${game.turn === game.color ? ' (your move)' : ''}`;
+            if (game.mode === 'bot' && game.turn !== game.color) {
+                const gameId = game.id;
+                setTimeout(() => playChessBotMove(gameId), 250);
+            }
         }
 
         function updateChessMoveList() {
@@ -2168,7 +2312,16 @@
             if (!game || game.settled) return;
             game.settled = true;
             let resultText;
-            if (outcome === 'draw') {
+            if (game.mode === 'bot') {
+                if (outcome === 'draw') {
+                    resultText = `Draw with ${game.botName} — free match, no balance change.`;
+                } else if (winnerColor === game.color) {
+                    state.chessWins += 1;
+                    resultText = `You beat ${game.botName}! Free match — no balance change.`;
+                } else {
+                    resultText = `${game.botName} wins. Free match — no balance change.`;
+                }
+            } else if (outcome === 'draw') {
                 state.balance = Number((state.balance + game.wager).toFixed(2));
                 resultText = `Draw — your ${formatMoney(game.wager)} stake is returned.`;
             } else if (winnerColor === game.color) {
