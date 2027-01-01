@@ -129,6 +129,7 @@
                 <button data-tab="trades" onclick="switchTab('trades')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Trades</button>
                 <button data-tab="market" onclick="switchTab('market')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Market</button>
                 <button data-tab="mines" onclick="switchTab('mines')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Mines</button>
+                <button data-tab="direct" onclick="switchTab('direct')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Direct</button>
                 <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1">
                     Inventory <span id="inv-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-bgDark text-slate-300">0</span>
                 </button>
@@ -373,6 +374,79 @@
                 <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 sm:p-5">
                     <div id="mines-status" class="text-xs font-bold text-slate-400 mb-3">Set your bet and start a round.</div>
                     <div id="mines-grid" class="mine-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIRECT PLAYER CONNECTION -->
+        <section id="view-direct" class="hidden">
+            <div class="mb-5">
+                <h1 class="text-2xl font-black text-white">Direct Player Connection</h1>
+                <p class="text-sm text-slate-400">Connect to a friend with a one-time code, then battle or trade directly between browsers.</p>
+            </div>
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 mb-4 text-xs leading-relaxed text-amber-100/80">
+                No accounts or global username lookup are used. Both players must stay on this page and exchange the offer/answer codes privately. A public STUN service helps browsers connect and can reveal network addresses to the peer. This is a local simulator: balances and items are stored in each browser and peer-reported results are not tamper-proof.
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                    <h2 class="text-sm font-black text-white mb-1">1. Create a connection</h2>
+                    <p class="text-xs text-slate-400 mb-3">One player creates an offer and shares its code. The other pastes it below. Up to 50 inventory items are shared for trading.</p>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Your display name</label>
+                    <input id="direct-display-name" maxlength="24" placeholder="Player" class="w-full bg-bgDark border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white mb-3 focus:outline-none focus:border-amber-500">
+                    <button onclick="createDirectOffer()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bgDark text-xs font-black">Create Offer Code</button>
+                    <textarea id="direct-offer-code" readonly placeholder="Your offer code appears here..." class="w-full h-24 mt-3 bg-bgDark border border-borderSubtle rounded-xl p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                    <button onclick="copyDirectCode('direct-offer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Offer</button>
+                </div>
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                    <h2 class="text-sm font-black text-white mb-1">2. Join or finish connecting</h2>
+                    <p class="text-xs text-slate-400 mb-3">Paste an offer to create an answer, or paste the answer to finish your own connection.</p>
+                    <textarea id="direct-incoming-code" placeholder="Paste offer or answer code here..." class="w-full h-24 bg-bgDark border border-borderSubtle rounded-xl p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                    <div class="grid grid-cols-2 gap-2 mt-2">
+                        <button onclick="answerDirectOffer()" class="py-2 rounded-lg bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">Create Answer</button>
+                        <button onclick="finishDirectConnection()" class="py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">Finish Connection</button>
+                    </div>
+                    <textarea id="direct-answer-code" readonly placeholder="Your answer code appears here..." class="w-full h-24 mt-3 bg-bgDark border border-borderSubtle rounded-xl p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                    <button onclick="copyDirectCode('direct-answer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Answer</button>
+                </div>
+            </div>
+
+            <div id="direct-connected-panel" class="hidden bg-panelDark border border-emerald-500/30 rounded-2xl p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-borderSubtle pb-3 mb-4">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">Peer connected</div>
+                        <div id="direct-peer-label" class="text-lg font-black text-white">Friend</div>
+                    </div>
+                    <button onclick="closeDirectConnection()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold">Disconnect</button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="rounded-xl border border-borderSubtle bg-bgDark p-3">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-amber-300 mb-2">Challenge to a case battle</h3>
+                        <p class="text-[10px] text-slate-400 mb-3">Select 1–3 official cases in the Battles tab first. Both players pay the entry fee; the winner keeps both sets of simulated drops.</p>
+                        <button onclick="sendDirectBattleInvite()" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-bgDark text-xs font-black">Send Battle Challenge</button>
+                    </div>
+                    <div class="rounded-xl border border-borderSubtle bg-bgDark p-3">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-indigo-300 mb-2">Propose a trade</h3>
+                        <label class="block text-[10px] text-slate-400 mb-1">Your items to offer</label>
+                        <select id="direct-offer-items" multiple class="w-full h-20 bg-panelDark border border-borderSubtle rounded-lg p-2 text-[10px] text-white mb-2"></select>
+                        <label class="block text-[10px] text-slate-400 mb-1">Items you want from your friend</label>
+                        <select id="direct-request-items" multiple class="w-full h-20 bg-panelDark border border-borderSubtle rounded-lg p-2 text-[10px] text-white mb-2"></select>
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <label class="text-[10px] text-slate-400">Offer cash
+                                <input id="direct-offer-cash" type="number" min="0" step="0.01" value="0" class="w-full mt-1 bg-panelDark border border-borderSubtle rounded-lg px-2 py-1.5 text-xs text-white">
+                            </label>
+                            <label class="text-[10px] text-slate-400">Request cash
+                                <input id="direct-request-cash" type="number" min="0" step="0.01" value="0" class="w-full mt-1 bg-panelDark border border-borderSubtle rounded-lg px-2 py-1.5 text-xs text-white">
+                            </label>
+                        </div>
+                        <button onclick="sendDirectTradeOffer()" class="w-full py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black">Send Trade Offer</button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-300 mb-2">Incoming requests</h3>
+                    <div id="direct-incoming-requests" class="space-y-2">
+                        <div class="text-xs text-slate-500">No pending requests.</div>
+                    </div>
+                    <div id="direct-status" class="mt-3 text-[10px] text-slate-500"></div>
                 </div>
             </div>
         </section>
@@ -660,6 +734,12 @@
             }
         };
 
+        let directPeerConnection = null;
+        let directDataChannel = null;
+        let directPeerProfile = null;
+        const directPending = new Map();
+        const directIncoming = new Map();
+
         let audioCtx = null;
         function ensureAudio() {
             if (!audioCtx) {
@@ -930,7 +1010,7 @@
         }
 
         function switchTab(tab) {
-            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'inventory'].forEach(t => {
+            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'direct', 'inventory'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -943,6 +1023,543 @@
             if (tab === 'trades') renderTrades();
             if (tab === 'mines') renderMinesGrid();
             if (tab === 'cases') renderLiveDrops();
+            if (tab === 'direct') renderDirectTradeItems();
+        }
+
+        /* =========================================================
+         * DIRECT PEER CONNECTION (MANUAL WEBRTC SIGNALING)
+         * ========================================================= */
+        function encodeDirectSignal(description) {
+            const bytes = new TextEncoder().encode(JSON.stringify({ type: description.type, sdp: description.sdp }));
+            let binary = '';
+            bytes.forEach(byte => binary += String.fromCharCode(byte));
+            return btoa(binary);
+        }
+
+        function decodeDirectSignal(code, expectedType) {
+            if (typeof code !== 'string' || code.length > 100000) throw new Error('Connection code is empty or too large.');
+            let signal;
+            try {
+                const binary = atob(code.trim());
+                const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+                signal = JSON.parse(new TextDecoder().decode(bytes));
+            } catch {
+                throw new Error('That does not look like a valid connection code.');
+            }
+            if (signal.type !== expectedType || typeof signal.sdp !== 'string' || signal.sdp.length > 80000) {
+                throw new Error(`Paste a valid ${expectedType} code.`);
+            }
+            if (!signal.sdp.includes('a=candidate:')) {
+                throw new Error('That code has no network candidates. Re-create the connection code on a network that permits WebRTC.');
+            }
+            return signal;
+        }
+
+        function waitForDirectIce(pc) {
+            if (pc.iceGatheringState === 'complete') return Promise.resolve();
+            return new Promise(resolve => {
+                const finish = () => {
+                    if (pc.iceGatheringState === 'complete') {
+                        clearTimeout(timeout);
+                        pc.removeEventListener('icegatheringstatechange', finish);
+                        resolve();
+                    }
+                };
+                const timeout = setTimeout(() => {
+                    pc.removeEventListener('icegatheringstatechange', finish);
+                    resolve();
+                }, 18000);
+                pc.addEventListener('icegatheringstatechange', finish);
+            });
+        }
+
+        function setupDirectPeerConnection() {
+            if (!window.RTCPeerConnection) throw new Error('This browser does not support direct WebRTC connections.');
+            if (directPeerConnection) closeDirectConnection();
+            directPeerProfile = null;
+            directDataChannel = null;
+            const pc = new RTCPeerConnection({
+                iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+            });
+            directPeerConnection = pc;
+            pc.ondatachannel = event => {
+                if (directPeerConnection === pc) setupDirectDataChannel(event.channel);
+            };
+            pc.onconnectionstatechange = () => {
+                if (directPeerConnection !== pc) return;
+                const status = pc.connectionState;
+                if (status === 'failed' || status === 'disconnected' || status === 'closed') {
+                    const statusEl = document.getElementById('direct-status');
+                    if (statusEl) statusEl.textContent = `Connection ${status}.`;
+                    if (status === 'failed') closeDirectConnection(true);
+                }
+            };
+            return pc;
+        }
+
+        function setupDirectDataChannel(channel) {
+            directDataChannel = channel;
+            channel.onopen = () => {
+                document.getElementById('direct-connected-panel').classList.remove('hidden');
+                document.getElementById('direct-status').textContent = 'Secure peer-to-peer data channel connected.';
+                channel.send(JSON.stringify({
+                    type: 'hello',
+                    name: getDirectDisplayName(),
+                    balance: state.balance,
+                    inventory: state.inventory.slice(0, 50).map(item => ({
+                        uid: item.uid,
+                        name: item.name,
+                        rarity: item.rarity,
+                        image: item.image,
+                        wear: item.wear,
+                        float: item.float,
+                        value: item.value,
+                        isFlex: !!item.isFlex,
+                        flexTag: item.flexTag || null,
+                        flexType: item.flexType || null
+                    }))
+                }));
+            };
+            channel.onclose = () => {
+                if (directDataChannel === channel) {
+                    document.getElementById('direct-status').textContent = 'Peer disconnected.';
+                    closeDirectConnection(true);
+                }
+            };
+            channel.onerror = () => {
+                document.getElementById('direct-status').textContent = 'Peer connection encountered an error.';
+            };
+            channel.onmessage = event => handleDirectMessage(event.data);
+        }
+
+        function getDirectDisplayName() {
+            const input = document.getElementById('direct-display-name');
+            const name = input.value.trim().slice(0, 24) || 'Player';
+            input.value = name;
+            return name;
+        }
+
+        async function createDirectOffer() {
+            try {
+                document.getElementById('direct-offer-code').value = '';
+                const pc = setupDirectPeerConnection();
+                setupDirectDataChannel(pc.createDataChannel('cs2-direct', { ordered: true }));
+                await pc.setLocalDescription(await pc.createOffer());
+                await waitForDirectIce(pc);
+                if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
+                    throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
+                }
+                document.getElementById('direct-offer-code').value = encodeDirectSignal(pc.localDescription);
+                document.getElementById('direct-status').textContent = 'Offer created. Share it privately with your friend.';
+            } catch (error) {
+                showToast(error.message || 'Could not create connection offer.', 'error');
+            }
+        }
+
+        async function answerDirectOffer() {
+            try {
+                document.getElementById('direct-answer-code').value = '';
+                const signal = decodeDirectSignal(document.getElementById('direct-incoming-code').value, 'offer');
+                const pc = setupDirectPeerConnection();
+                await pc.setRemoteDescription(signal);
+                await pc.setLocalDescription(await pc.createAnswer());
+                await waitForDirectIce(pc);
+                if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
+                    throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
+                }
+                document.getElementById('direct-answer-code').value = encodeDirectSignal(pc.localDescription);
+                document.getElementById('direct-status').textContent = 'Answer created. Send it back to the player who made the offer.';
+            } catch (error) {
+                showToast(error.message || 'Could not answer that connection offer.', 'error');
+            }
+        }
+
+        async function finishDirectConnection() {
+            try {
+                if (!directPeerConnection || !directPeerConnection.localDescription || directPeerConnection.localDescription.type !== 'offer') {
+                    throw new Error('Create an offer first, then paste the answer here.');
+                }
+                const signal = decodeDirectSignal(document.getElementById('direct-incoming-code').value, 'answer');
+                await directPeerConnection.setRemoteDescription(signal);
+                document.getElementById('direct-status').textContent = 'Answer received. Connecting to your friend...';
+            } catch (error) {
+                showToast(error.message || 'Could not finish the connection.', 'error');
+            }
+        }
+
+        async function copyDirectCode(id) {
+            const field = document.getElementById(id);
+            if (!field.value) return showToast('Create a connection code first.', 'info');
+            try {
+                await navigator.clipboard.writeText(field.value);
+                showToast('Connection code copied.', 'success');
+            } catch {
+                field.focus();
+                field.select();
+                showToast('Select and copy the code manually.', 'info');
+            }
+        }
+
+        function sendDirectMessage(message) {
+            if (!directDataChannel || directDataChannel.readyState !== 'open') {
+                showToast('Connect to your friend first.', 'error');
+                return false;
+            }
+            try {
+                directDataChannel.send(JSON.stringify(message));
+                return true;
+            } catch (error) {
+                showToast(`Could not send request: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        function renderDirectTradeItems() {
+            const mine = document.getElementById('direct-offer-items');
+            const theirs = document.getElementById('direct-request-items');
+            if (!mine || !theirs) return;
+            const selectedIds = new Set(Array.from(mine.selectedOptions, option => option.value));
+            mine.replaceChildren();
+            state.inventory.forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.uid;
+                option.textContent = `${item.name} (${formatMoney(item.value)})`;
+                option.selected = selectedIds.has(item.uid);
+                mine.appendChild(option);
+            });
+            theirs.replaceChildren();
+            if (directPeerProfile && Array.isArray(directPeerProfile.inventory)) {
+                directPeerProfile.inventory.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.uid;
+                    option.textContent = `${item.name} (${formatMoney(item.value)})`;
+                    theirs.appendChild(option);
+                });
+            }
+        }
+
+        function renderDirectRequests() {
+            const container = document.getElementById('direct-incoming-requests');
+            if (!container) return;
+            container.replaceChildren();
+            if (!directIncoming.size) {
+                const empty = document.createElement('div');
+                empty.className = 'text-xs text-slate-500';
+                empty.textContent = 'No pending requests.';
+                container.appendChild(empty);
+                return;
+            }
+            directIncoming.forEach((request, id) => {
+                const card = document.createElement('div');
+                card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-borderSubtle bg-panelDark p-3';
+                const label = document.createElement('div');
+                label.className = 'text-xs text-slate-200';
+                if (request.type === 'battle-invite') {
+                    label.textContent = `${request.name} challenged you to a ${request.cases.length}-case battle (${formatMoney(request.cost)} entry).`;
+                } else {
+                    const offeredNames = request.offeredItems.map(item => item.name).join(', ') || 'no items';
+                    label.textContent = `${request.name} offers ${offeredNames} + ${formatMoney(request.offerCash)} for your items + ${formatMoney(request.requestCash)}.`;
+                }
+                const actions = document.createElement('div');
+                actions.className = 'flex gap-2';
+                const accept = document.createElement('button');
+                accept.className = 'px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold';
+                accept.textContent = 'Accept';
+                accept.onclick = () => acceptDirectRequest(id);
+                const decline = document.createElement('button');
+                decline.className = 'px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold';
+                decline.textContent = 'Decline';
+                decline.onclick = () => declineDirectRequest(id);
+                actions.append(accept, decline);
+                card.append(label, actions);
+                container.appendChild(card);
+            });
+        }
+
+        function sendDirectBattleInvite() {
+            const cases = state.battleSelectedIds.map(id => state.cases.find(item => item.id === id)).filter(Boolean);
+            if (!cases.length || cases.length > 3) return showToast('Select 1–3 cases in the Battles tab first.', 'error');
+            const cost = cases.reduce((total, item) => total + item.price, 0);
+            if (state.balance < cost) return showToast('Not enough balance for the battle entry.', 'error');
+            const id = uid();
+            const invite = {
+                type: 'battle-invite',
+                id,
+                name: getDirectDisplayName(),
+                cases: cases.map(item => ({ id: item.id, name: item.name, price: item.price })),
+                cost
+            };
+            if (!sendDirectMessage(invite)) return;
+            state.balance -= cost;
+            directPending.set(id, { type: 'battle', cost, cases });
+            saveState();
+            updateHeaderUI();
+            document.getElementById('direct-status').textContent = `Battle challenge sent. ${formatMoney(cost)} reserved until your friend responds.`;
+        }
+
+        function sendDirectTradeOffer() {
+            const offerCashInput = parseFloat(document.getElementById('direct-offer-cash').value);
+            const requestCashInput = parseFloat(document.getElementById('direct-request-cash').value);
+            const offerCash = Number.isFinite(offerCashInput) ? offerCashInput : 0;
+            const requestCash = Number.isFinite(requestCashInput) ? requestCashInput : 0;
+            const offerIds = Array.from(document.getElementById('direct-offer-items').selectedOptions, option => option.value);
+            const requestedIds = Array.from(document.getElementById('direct-request-items').selectedOptions, option => option.value);
+            if (offerCash < 0 || requestCash < 0) return showToast('Enter valid cash amounts.', 'error');
+            if (offerCash > state.balance) return showToast('Not enough balance to offer that cash.', 'error');
+            const offeredItems = offerIds.map(id => state.inventory.find(item => item.uid === id)).filter(Boolean);
+            if (offeredItems.length !== offerIds.length) return showToast('One of your selected items is no longer available.', 'error');
+            const requestedItems = requestedIds.map(id => directPeerProfile?.inventory?.find(item => item.uid === id)).filter(Boolean);
+            if (requestedItems.length !== requestedIds.length) return showToast('Refresh the peer inventory by reconnecting, then try again.', 'error');
+            if (!offeredItems.length && !requestedItems.length && !offerCash && !requestCash) return showToast('Add items or cash to the trade offer.', 'error');
+
+            const id = uid();
+            const request = {
+                type: 'trade-invite',
+                id,
+                name: getDirectDisplayName(),
+                offeredItems,
+                requestedItems,
+                offerCash: Number(offerCash.toFixed(2)),
+                requestCash: Number(requestCash.toFixed(2))
+            };
+            if (!sendDirectMessage(request)) return;
+            state.inventory = state.inventory.filter(item => !offerIds.includes(item.uid));
+            state.balance -= request.offerCash;
+            directPending.set(id, { type: 'trade', offeredItems, offerCash: request.offerCash, requestedCash: request.requestCash });
+            saveState();
+            updateHeaderUI();
+            renderInventory();
+            renderDirectTradeItems();
+            document.getElementById('direct-status').textContent = 'Trade offer sent. Your offer is reserved until your friend responds.';
+        }
+
+        function getValidTradeItems(items, maxCount = 100) {
+            if (!Array.isArray(items) || items.length > maxCount) return null;
+            const valid = [];
+            const seenIds = new Set();
+            const safeText = value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            for (const item of items) {
+                if (!item || typeof item.uid !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(item.uid) || typeof item.name !== 'string' || typeof item.rarity !== 'string') return null;
+                if (seenIds.has(item.uid)) return null;
+                seenIds.add(item.uid);
+                const candidateImage = typeof item.image === 'string' ? item.image : '';
+                const safeImage = /^https:\/\/[^"'<> ]+$/i.test(candidateImage)
+                    || /^data:image\/svg\+xml(?:;charset=utf-8)?,[^"'<> ]*$/i.test(candidateImage);
+                valid.push({
+                    uid: item.uid,
+                    id: typeof item.id === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(item.id) ? item.id : item.uid,
+                    name: safeText(item.name.slice(0, 120)),
+                    rarity: RARITIES[item.rarity] ? item.rarity : 'blue',
+                    image: safeImage && candidateImage.length < 200000 ? candidateImage : getFallbackSVGDataUri('#4b69ff'),
+                    wear: safeText(typeof item.wear === 'string' ? item.wear.slice(0, 32) : 'Unknown'),
+                    float: safeText(typeof item.float === 'string' ? item.float.slice(0, 16) : '0.0000'),
+                    value: Number.isFinite(Number(item.value)) && Number(item.value) >= 0 ? Number(item.value) : 0,
+                    isFlex: !!item.isFlex,
+                    flexTag: typeof item.flexTag === 'string' ? safeText(item.flexTag.slice(0, 80)) : null,
+                    flexType: typeof item.flexType === 'string' ? item.flexType.slice(0, 32) : null,
+                    timestamp: Date.now()
+                });
+            }
+            return valid;
+        }
+
+        function handleDirectMessage(raw) {
+            if (typeof raw !== 'string' || raw.length > 500000) return showToast('Received an invalid peer message.', 'error');
+            let message;
+            try {
+                message = JSON.parse(raw);
+            } catch {
+                return showToast('Could not read the peer message.', 'error');
+            }
+            if (!message || typeof message.type !== 'string') return;
+
+            if (message.type === 'hello') {
+                const inventory = getValidTradeItems(message.inventory, 300);
+                directPeerProfile = {
+                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
+                    balance: Number(message.balance) || 0,
+                    inventory: inventory || []
+                };
+                document.getElementById('direct-peer-label').textContent = directPeerProfile.name;
+                document.getElementById('direct-connected-panel').classList.remove('hidden');
+                renderDirectTradeItems();
+                return;
+            }
+            if (message.type === 'battle-invite') {
+                if (typeof message.id !== 'string' || !Array.isArray(message.cases) || message.cases.length < 1 || message.cases.length > 3) return;
+                const cases = message.cases.map(item => item && state.cases.find(gameCase => gameCase.id === item.id));
+                const cost = cases.reduce((total, item) => total + (item ? item.price : 0), 0);
+                directIncoming.set(message.id, {
+                    type: 'battle-invite',
+                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
+                    cases,
+                    cost
+                });
+                renderDirectRequests();
+                return;
+            }
+            if (message.type === 'trade-invite') {
+                if (typeof message.id !== 'string') return;
+                const offeredItems = getValidTradeItems(message.offeredItems);
+                const requestedItems = getValidTradeItems(message.requestedItems);
+                const offerCash = Number(message.offerCash);
+                const requestCash = Number(message.requestCash);
+                if (!offeredItems || !requestedItems || !Number.isFinite(offerCash) || !Number.isFinite(requestCash) || offerCash < 0 || requestCash < 0) {
+                    return showToast('Received an invalid trade offer.', 'error');
+                }
+                directIncoming.set(message.id, {
+                    type: 'trade-invite',
+                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
+                    offeredItems,
+                    requestedItems,
+                    offerCash,
+                    requestCash
+                });
+                renderDirectRequests();
+                return;
+            }
+            if (message.type === 'request-declined' || message.type === 'trade-accepted' || message.type === 'battle-accepted' || message.type === 'battle-result') {
+                handleDirectResponse(message);
+            }
+        }
+
+        function acceptDirectRequest(id) {
+            const request = directIncoming.get(id);
+            if (!request) return;
+            if (request.type === 'battle-invite') {
+                if (!request.cases.length || request.cases.some(item => !item)) return showToast('One or more cases are unavailable in your simulator.', 'error');
+                const cost = request.cases.reduce((total, item) => total + item.price, 0);
+                if (state.balance < cost) return showToast('Not enough balance to accept this battle.', 'error');
+                state.balance -= cost;
+                const drops = request.cases.map(item => generateInstance(pickItemFromCase(item)));
+                directIncoming.delete(id);
+                directPending.set(id, { type: 'battle-receiver', cost, cases: request.cases, ownDrops: drops });
+                saveState();
+                updateHeaderUI();
+                if (!sendDirectMessage({ type: 'battle-accepted', id, drops })) {
+                    state.balance += cost;
+                    directPending.delete(id);
+                    saveState();
+                    updateHeaderUI();
+                    return;
+                }
+                document.getElementById('direct-status').textContent = 'Battle accepted; waiting for the other player to roll.';
+                renderDirectRequests();
+                return;
+            }
+
+            const requestedUids = request.requestedItems.map(item => item.uid);
+            const requestedItems = requestedUids.map(uid => state.inventory.find(item => item.uid === uid)).filter(Boolean);
+            if (requestedItems.length !== requestedUids.length) return showToast('You no longer own every item in this offer.', 'error');
+            if (request.requestCash > state.balance) return showToast('Not enough balance for the requested cash.', 'error');
+            const offeredUids = request.offeredItems.map(item => item.uid);
+            if (new Set(offeredUids).size !== offeredUids.length) return showToast('This trade offer contains duplicate items.', 'error');
+
+            if (!sendDirectMessage({ type: 'trade-accepted', id, requestedItems, requestedCash: request.requestCash })) return;
+            state.inventory = state.inventory.filter(item => !requestedUids.includes(item.uid));
+            state.inventory.unshift(...request.offeredItems);
+            state.balance += request.offerCash - request.requestCash;
+            directIncoming.delete(id);
+            saveState();
+            updateHeaderUI();
+            renderInventory();
+            renderDirectTradeItems();
+            document.getElementById('direct-status').textContent = 'Trade accepted.';
+            renderDirectRequests();
+        }
+
+        function declineDirectRequest(id) {
+            if (!directIncoming.has(id)) return;
+            directIncoming.delete(id);
+            sendDirectMessage({ type: 'request-declined', id });
+            renderDirectRequests();
+        }
+
+        function handleDirectResponse(message) {
+            const pending = directPending.get(message.id);
+            if (!pending) return;
+            if (message.type === 'request-declined') {
+                refundDirectPending(pending);
+                directPending.delete(message.id);
+                document.getElementById('direct-status').textContent = 'Your request was declined; your reserved items and cash were returned.';
+                return;
+            }
+            if (message.type === 'trade-accepted' && pending.type === 'trade') {
+                const items = getValidTradeItems(message.requestedItems);
+                const amount = Number(message.requestedCash);
+                if (!items || !Number.isFinite(amount) || amount < 0 || amount > pending.requestedCash) return showToast('The trade response was invalid.', 'error');
+                state.inventory.unshift(...items);
+                state.balance += amount;
+                directPending.delete(message.id);
+                saveState();
+                updateHeaderUI();
+                renderInventory();
+                renderDirectTradeItems();
+                document.getElementById('direct-status').textContent = 'Trade completed. Your friend accepted the offer.';
+                return;
+            }
+            if (message.type === 'battle-accepted' && pending.type === 'battle') {
+                const opponentDrops = getValidTradeItems(message.drops, 3);
+                if (!opponentDrops || opponentDrops.length !== pending.cases.length) return showToast('The battle response was incomplete.', 'error');
+                const ownDrops = pending.cases.map(item => generateInstance(pickItemFromCase(item)));
+                const ownTotal = ownDrops.reduce((total, item) => total + Number(item.value || 0), 0);
+                const opponentTotal = opponentDrops.reduce((total, item) => total + Number(item.value || 0), 0);
+                const myName = getDirectDisplayName();
+                const peerName = directPeerProfile?.name || 'Friend';
+                const winner = ownTotal >= opponentTotal ? myName : peerName;
+                if (winner === myName) state.inventory.unshift(...ownDrops, ...opponentDrops);
+                directPending.delete(message.id);
+                saveState();
+                updateHeaderUI();
+                renderInventory();
+                renderDirectTradeItems();
+                sendDirectMessage({ type: 'battle-result', id: message.id, ownDrops, winner, ownTotal, opponentTotal });
+                document.getElementById('direct-status').textContent = `Battle complete: ${winner} won (${formatMoney(ownTotal)} vs ${formatMoney(opponentTotal)}).`;
+                return;
+            }
+            if (message.type === 'battle-result' && pending.type === 'battle-receiver') {
+                const peerDrops = getValidTradeItems(message.ownDrops, 3);
+                if (!peerDrops || peerDrops.length !== pending.cases.length) return showToast('The battle result was incomplete.', 'error');
+                const peerTotal = peerDrops.reduce((total, item) => total + Number(item.value || 0), 0);
+                const ownTotal = pending.ownDrops.reduce((total, item) => total + Number(item.value || 0), 0);
+                const peerName = directPeerProfile?.name || 'Friend';
+                const myName = getDirectDisplayName();
+                const peerWon = peerTotal >= ownTotal;
+                if (!peerWon) state.inventory.unshift(...pending.ownDrops, ...peerDrops);
+                directPending.delete(message.id);
+                saveState();
+                updateHeaderUI();
+                renderInventory();
+                renderDirectTradeItems();
+                document.getElementById('direct-status').textContent = `Battle complete: ${peerWon ? peerName : myName} won (${formatMoney(peerTotal)} vs ${formatMoney(ownTotal)}).`;
+            }
+        }
+
+        function refundDirectPending(pending) {
+            if (pending.type === 'battle' || pending.type === 'battle-receiver') {
+                state.balance += pending.cost;
+            } else if (pending.type === 'trade') {
+                state.balance += pending.offerCash;
+                state.inventory.unshift(...pending.offeredItems);
+            }
+            saveState();
+            updateHeaderUI();
+            renderInventory();
+            renderDirectTradeItems();
+        }
+
+        function closeDirectConnection(refundPending = true) {
+            if (refundPending) directPending.forEach(pending => refundDirectPending(pending));
+            directPending.clear();
+            directIncoming.clear();
+            if (directDataChannel && directDataChannel.readyState !== 'closed') directDataChannel.close();
+            if (directPeerConnection && directPeerConnection.signalingState !== 'closed') directPeerConnection.close();
+            directDataChannel = null;
+            directPeerConnection = null;
+            directPeerProfile = null;
+            document.getElementById('direct-connected-panel').classList.add('hidden');
+            document.getElementById('direct-status').textContent = refundPending ? 'Disconnected. Any pending offers were returned.' : 'Disconnected.';
+            renderDirectRequests();
         }
 
         /* =========================================================
