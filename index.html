@@ -88,6 +88,11 @@
         .live-drop-card {
             animation: liveDropIn 0.35s ease-out;
         }
+        .profile-banner {
+            background: linear-gradient(110deg, rgba(245,158,11,0.28), rgba(15,23,42,0.96));
+            background-position: center;
+            background-size: cover;
+        }
         @keyframes liveDropIn {
             from { opacity: 0; transform: translateX(14px); }
             to { opacity: 1; transform: translateX(0); }
@@ -139,6 +144,9 @@
             <div class="flex items-center gap-2 shrink-0">
                 <!-- Equipped Flex Profile Pill (Banner + Nametag + Meme Badge) -->
                 <div id="header-profile-pill" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-borderSubtle bg-bgDark text-xs font-bold overflow-hidden max-w-[160px] sm:max-w-[200px]" title="Equip banners, nametags & meme badges from your Inventory">
+                    <span id="header-profile-banner" class="hidden w-8 h-5 rounded overflow-hidden shrink-0 border border-white/10">
+                        <img id="header-profile-banner-image" alt="Equipped profile banner" class="w-full h-full object-cover">
+                    </span>
                     <span id="header-profile-badge" class="hidden w-5 h-5 rounded-md overflow-hidden shrink-0"></span>
                     <span id="header-profile-name" class="truncate text-slate-200 hidden sm:inline">You</span>
                     <span id="header-profile-tag" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 uppercase"></span>
@@ -453,6 +461,24 @@
 
         <!-- INVENTORY VIEW -->
         <section id="view-inventory" class="hidden">
+            <div class="profile-banner relative overflow-hidden rounded-2xl border border-amber-500/30 min-h-36 mb-5 p-4 sm:p-6 flex items-end" id="inventory-profile-banner">
+                <img id="inventory-profile-banner-image" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 hidden">
+                <div class="absolute inset-0 bg-gradient-to-r from-bgDark/95 via-bgDark/55 to-transparent"></div>
+                <div class="relative flex items-center gap-3 min-w-0">
+                    <div class="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-bgDark/80 border border-white/15 p-1 shrink-0 overflow-hidden">
+                        <img id="inventory-profile-badge" alt="Equipped profile badge" class="w-full h-full object-cover rounded-xl hidden">
+                        <div id="inventory-profile-badge-empty" class="w-full h-full rounded-xl bg-gradient-to-br from-amber-500/40 to-orange-700/40 flex items-center justify-center text-xl font-black text-amber-200">C</div>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300">Player profile</div>
+                        <div id="inventory-profile-name" class="text-xl sm:text-2xl font-black text-white truncate">You</div>
+                        <div class="flex flex-wrap gap-1.5 mt-1.5">
+                            <span id="inventory-profile-tag" class="hidden text-[9px] font-extrabold px-2 py-1 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 uppercase"></span>
+                            <span id="inventory-profile-banner-label" class="text-[9px] font-bold px-2 py-1 rounded bg-black/40 text-slate-200 border border-white/10">Default banner</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                 <div>
                     <h1 class="text-2xl font-black text-white">Your Inventory</h1>
@@ -723,6 +749,7 @@
             adminUnlocked: false,
             equippedNametag: null,
             equippedBanner: null,
+            equippedBannerUid: null,
             equippedBadge: null,
             mines: {
                 active: false,
@@ -859,6 +886,7 @@
                     marketMaxSec: state.marketMaxSec,
                     equippedNametag: state.equippedNametag,
                     equippedBanner: state.equippedBanner,
+                    equippedBannerUid: state.equippedBannerUid,
                     equippedBadge: state.equippedBadge,
                     liveDrops: state.liveDrops
                 }));
@@ -881,6 +909,7 @@
                 if (typeof parsed.marketMaxSec === 'number') state.marketMaxSec = parsed.marketMaxSec;
                 if (parsed.equippedNametag) state.equippedNametag = parsed.equippedNametag;
                 if (parsed.equippedBanner) state.equippedBanner = parsed.equippedBanner;
+                if (typeof parsed.equippedBannerUid === 'string') state.equippedBannerUid = parsed.equippedBannerUid;
                 if (parsed.equippedBadge) state.equippedBadge = parsed.equippedBadge;
                 if (Array.isArray(parsed.liveDrops)) state.liveDrops = parsed.liveDrops.slice(0, 20);
             } catch (e) {}
@@ -959,10 +988,15 @@
             const pill = document.getElementById('header-profile-pill');
             const badgeEl = document.getElementById('header-profile-badge');
             const tagEl = document.getElementById('header-profile-tag');
+            const bannerWrap = document.getElementById('header-profile-banner');
+            const bannerImage = document.getElementById('header-profile-banner-image');
+            const equippedBannerItem = getEquippedBannerItem();
             if (pill) {
-                const hasAny = Boolean(state.equippedNametag || state.equippedBanner || state.equippedBadge);
+                const hasAny = Boolean(state.equippedNametag || equippedBannerItem || state.equippedBadge);
                 pill.classList.toggle('hidden', !hasAny);
-                pill.style.background = state.equippedBanner ? (BANNER_STYLES[state.equippedBanner] || '') : '';
+                pill.style.background = equippedBannerItem ? (BANNER_STYLES[equippedBannerItem.flexTag] || '') : '';
+                bannerWrap.classList.toggle('hidden', !equippedBannerItem);
+                if (equippedBannerItem) bannerImage.src = equippedBannerItem.image;
                 if (badgeEl) {
                     if (state.equippedBadge) {
                         badgeEl.innerHTML = `<img src="${state.equippedBadge}" alt="Equipped Meme Badge" class="w-full h-full object-cover">`;
@@ -979,6 +1013,65 @@
                         tagEl.classList.add('hidden');
                     }
                 }
+                renderProfileBanner(equippedBannerItem);
+            }
+
+            function renderProfileBanner(bannerItem = null) {
+                const banner = document.getElementById('inventory-profile-banner');
+                if (!banner) return;
+                const selectedBanner = bannerItem || getEquippedBannerItem();
+                const art = document.getElementById('inventory-profile-banner-image');
+                const badge = document.getElementById('inventory-profile-badge');
+                const emptyBadge = document.getElementById('inventory-profile-badge-empty');
+                const name = document.getElementById('inventory-profile-name');
+                const tag = document.getElementById('inventory-profile-tag');
+                const bannerLabel = document.getElementById('inventory-profile-banner-label');
+                if (selectedBanner) {
+                    art.src = selectedBanner.image;
+                    art.classList.remove('hidden');
+                    bannerLabel.textContent = selectedBanner.name;
+                } else {
+                    art.removeAttribute('src');
+                    art.classList.add('hidden');
+                    bannerLabel.textContent = 'Default banner';
+                }
+                if (state.equippedBadge) {
+                    badge.src = state.equippedBadge;
+                    badge.classList.remove('hidden');
+                    emptyBadge.classList.add('hidden');
+                } else {
+                    badge.removeAttribute('src');
+                    badge.classList.add('hidden');
+                    emptyBadge.classList.remove('hidden');
+                }
+                name.textContent = 'You';
+                if (state.equippedNametag) {
+                    tag.textContent = state.equippedNametag;
+                    tag.classList.remove('hidden');
+                } else {
+                    tag.classList.add('hidden');
+                }
+            }
+
+            function getEquippedBannerItem() {
+                if (state.equippedBannerUid) {
+                    const item = state.inventory.find(candidate => candidate.uid === state.equippedBannerUid && candidate.flexType === 'banner');
+                    if (item) return item;
+                    state.equippedBanner = null;
+                    state.equippedBannerUid = null;
+                    saveState();
+                    return null;
+                }
+                if (!state.equippedBanner) return null;
+                const legacyItem = state.inventory.find(candidate => candidate.flexType === 'banner' && candidate.flexTag === state.equippedBanner);
+                if (!legacyItem) {
+                    state.equippedBanner = null;
+                    saveState();
+                    return null;
+                }
+                state.equippedBannerUid = legacyItem.uid;
+                saveState();
+                return legacyItem;
             }
         }
 
@@ -1964,7 +2057,10 @@
                             ${item.flexType ? (() => {
                                 const isEquipped =
                                     (item.flexType === 'nametag' && state.equippedNametag === item.flexTag) ||
-                                    (item.flexType === 'banner' && state.equippedBanner === item.flexTag) ||
+                                    (item.flexType === 'banner' && (
+                                        state.equippedBannerUid === item.uid ||
+                                        (!state.equippedBannerUid && state.equippedBanner === item.flexTag)
+                                    )) ||
                                     (item.flexType === 'badge' && state.equippedBadge === item.image);
                                 const label = item.flexType === 'badge' ? 'Badge' : item.flexType === 'banner' ? 'Banner' : 'Nametag';
                                 return `<button onclick="equipFlexItem('${item.uid}')" class="mt-2 w-full px-2 py-1.5 rounded-lg ${isEquipped ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-300' : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'} border text-[11px] font-bold transition-colors">${isEquipped ? `Equipped ${label} ✓` : `Equip ${label}`}</button>`;
@@ -1987,8 +2083,14 @@
                 if (state.equippedNametag === item.flexTag) { state.equippedNametag = null; action = 'Unequipped'; }
                 else state.equippedNametag = item.flexTag;
             } else if (item.flexType === 'banner') {
-                if (state.equippedBanner === item.flexTag) { state.equippedBanner = null; action = 'Unequipped'; }
-                else state.equippedBanner = item.flexTag;
+                if (state.equippedBannerUid === item.uid || (!state.equippedBannerUid && state.equippedBanner === item.flexTag)) {
+                    state.equippedBanner = null;
+                    state.equippedBannerUid = null;
+                    action = 'Unequipped';
+                } else {
+                    state.equippedBanner = item.flexTag;
+                    state.equippedBannerUid = item.uid;
+                }
             } else if (item.flexType === 'badge') {
                 if (state.equippedBadge === item.image) { state.equippedBadge = null; action = 'Unequipped'; }
                 else state.equippedBadge = item.image;
