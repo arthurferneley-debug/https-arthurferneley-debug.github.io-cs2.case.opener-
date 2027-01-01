@@ -431,19 +431,48 @@
                         <h1 class="text-2xl font-black text-white">Chess Arena</h1>
                         <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider">Player vs Player</span>
                     </div>
-                    <p class="text-sm text-slate-400 mt-1">Challenge your connected friend to a wagered chess match.</p>
+                    <p class="text-sm text-slate-400 mt-1">Connect, challenge, and play all from the Chess tab.</p>
                 </div>
                 <div class="rounded-xl border border-borderSubtle bg-panelDark px-4 py-2 text-xs font-bold text-slate-300">
                     Matches won <span id="chess-wins-count" class="ml-1 text-amber-300">0</span>
                 </div>
             </div>
             <div class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 mb-4 text-xs leading-relaxed text-amber-100/80">
-                Both players stake the same amount. The winner receives both stakes; draws return each stake. This uses the Direct tab’s code-based connection and local simulator balances, so match results are not tamper-proof or real money.
+                Both players stake the same amount. The winner receives both stakes; draws return each stake. Exchange the chess offer/answer codes privately and stay connected while you play. Wagers use local simulator balances, so results are not tamper-proof or real money.
+            </div>
+            <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 mb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-sm font-black text-white">Chess connection</h2>
+                        <p id="chess-peer-status" class="text-[10px] text-slate-400 mt-1">Create an offer code or enter a friend's code to connect.</p>
+                    </div>
+                    <button onclick="closeChessConnection()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold">Disconnect</button>
+                </div>
+                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Your chess name</label>
+                <input id="chess-display-name" maxlength="24" placeholder="Player" class="w-full max-w-sm bg-bgDark border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white mb-3 focus:outline-none focus:border-amber-500">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div class="rounded-xl border border-borderSubtle bg-bgDark p-3">
+                        <div class="text-[10px] font-black uppercase tracking-wider text-amber-300 mb-2">Create and share an offer</div>
+                        <button onclick="createChessConnectionOffer()" class="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-bgDark text-xs font-black">Create Chess Offer Code</button>
+                        <textarea id="chess-offer-code" readonly placeholder="Your connection offer code..." class="w-full h-20 mt-2 bg-panelDark border border-borderSubtle rounded-lg p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                        <button onclick="copyConnectionCode('chess-offer-code')" class="mt-1 px-3 py-1.5 rounded-lg bg-panelDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Offer</button>
+                    </div>
+                    <div class="rounded-xl border border-borderSubtle bg-bgDark p-3">
+                        <div class="text-[10px] font-black uppercase tracking-wider text-indigo-300 mb-2">Answer or finish a connection</div>
+                        <textarea id="chess-incoming-code" placeholder="Paste an offer to answer, or an answer to finish..." class="w-full h-20 bg-panelDark border border-borderSubtle rounded-lg p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="answerChessConnectionOffer()" class="py-2 rounded-lg bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">Create Answer</button>
+                            <button onclick="finishChessConnection()" class="py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">Finish Connection</button>
+                        </div>
+                        <textarea id="chess-answer-code" readonly placeholder="Your connection answer code..." class="w-full h-20 mt-2 bg-panelDark border border-borderSubtle rounded-lg p-2 text-[10px] text-slate-300 resize-y"></textarea>
+                        <button onclick="copyConnectionCode('chess-answer-code')" class="mt-1 px-3 py-1.5 rounded-lg bg-panelDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Answer</button>
+                    </div>
+                </div>
             </div>
             <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 mb-4">
                 <div class="flex flex-col md:flex-row md:items-end gap-3">
                     <div class="flex-1">
-                        <div id="chess-peer-status" class="text-xs font-bold text-slate-400 mb-2">Connect to a friend in Direct before challenging them.</div>
+                        <div id="chess-challenge-status" class="text-xs font-bold text-slate-400 mb-2">Connect to a friend, then challenge them to a match.</div>
                         <label for="chess-wager" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Your stake (friend matches this amount)</label>
                         <div class="relative max-w-xs">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">$</span>
@@ -497,7 +526,7 @@
                     <input id="direct-display-name" maxlength="24" placeholder="Player" class="w-full bg-bgDark border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white mb-3 focus:outline-none focus:border-amber-500">
                     <button onclick="createDirectOffer()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-bgDark text-xs font-black">Create Offer Code</button>
                     <textarea id="direct-offer-code" readonly placeholder="Your offer code appears here..." class="w-full h-24 mt-3 bg-bgDark border border-borderSubtle rounded-xl p-2 text-[10px] text-slate-300 resize-y"></textarea>
-                    <button onclick="copyDirectCode('direct-offer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Offer</button>
+                    <button onclick="copyConnectionCode('direct-offer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Offer</button>
                 </div>
                 <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
                     <h2 class="text-sm font-black text-white mb-1">2. Join or finish connecting</h2>
@@ -508,7 +537,7 @@
                         <button onclick="finishDirectConnection()" class="py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">Finish Connection</button>
                     </div>
                     <textarea id="direct-answer-code" readonly placeholder="Your answer code appears here..." class="w-full h-24 mt-3 bg-bgDark border border-borderSubtle rounded-xl p-2 text-[10px] text-slate-300 resize-y"></textarea>
-                    <button onclick="copyDirectCode('direct-answer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Answer</button>
+                    <button onclick="copyConnectionCode('direct-answer-code')" class="mt-2 px-3 py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Copy Answer</button>
                 </div>
             </div>
 
@@ -862,6 +891,11 @@
         const directPending = new Map();
         const directIncoming = new Map();
         let activeChessGame = null;
+        let chessPeerConnection = null;
+        let chessDataChannel = null;
+        let chessPeerName = null;
+        const chessPending = new Map();
+        const chessIncoming = new Map();
 
         let audioCtx = null;
         function ensureAudio() {
@@ -1228,14 +1262,14 @@
         /* =========================================================
          * DIRECT PEER CONNECTION (MANUAL WEBRTC SIGNALING)
          * ========================================================= */
-        function encodeDirectSignal(description) {
+        function encodePeerSignal(description) {
             const bytes = new TextEncoder().encode(JSON.stringify({ type: description.type, sdp: description.sdp }));
             let binary = '';
             bytes.forEach(byte => binary += String.fromCharCode(byte));
             return btoa(binary);
         }
 
-        function decodeDirectSignal(code, expectedType) {
+        function decodePeerSignal(code, expectedType) {
             if (typeof code !== 'string' || code.length > 100000) throw new Error('Connection code is empty or too large.');
             let signal;
             try {
@@ -1254,7 +1288,7 @@
             return signal;
         }
 
-        function waitForDirectIce(pc) {
+        function waitForPeerIce(pc) {
             if (pc.iceGatheringState === 'complete') return Promise.resolve();
             return new Promise(resolve => {
                 const finish = () => {
@@ -1290,7 +1324,6 @@
                 if (status === 'failed' || status === 'disconnected' || status === 'closed') {
                     const statusEl = document.getElementById('direct-status');
                     if (statusEl) statusEl.textContent = `Connection ${status}.`;
-                    updateChessConnectionUI();
                     if (status === 'failed') closeDirectConnection(true);
                 }
             };
@@ -1302,7 +1335,6 @@
             channel.onopen = () => {
                 document.getElementById('direct-connected-panel').classList.remove('hidden');
                 document.getElementById('direct-status').textContent = 'Secure peer-to-peer data channel connected.';
-                updateChessConnectionUI();
                 channel.send(JSON.stringify({
                     type: 'hello',
                     name: getDirectDisplayName(),
@@ -1324,7 +1356,6 @@
             channel.onclose = () => {
                 if (directDataChannel === channel) {
                     document.getElementById('direct-status').textContent = 'Peer disconnected.';
-                    updateChessConnectionUI();
                     closeDirectConnection(true);
                 }
             };
@@ -1347,11 +1378,11 @@
                 const pc = setupDirectPeerConnection();
                 setupDirectDataChannel(pc.createDataChannel('cs2-direct', { ordered: true }));
                 await pc.setLocalDescription(await pc.createOffer());
-                await waitForDirectIce(pc);
+                await waitForPeerIce(pc);
                 if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
                     throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
                 }
-                document.getElementById('direct-offer-code').value = encodeDirectSignal(pc.localDescription);
+                document.getElementById('direct-offer-code').value = encodePeerSignal(pc.localDescription);
                 document.getElementById('direct-status').textContent = 'Offer created. Share it privately with your friend.';
             } catch (error) {
                 showToast(error.message || 'Could not create connection offer.', 'error');
@@ -1361,15 +1392,15 @@
         async function answerDirectOffer() {
             try {
                 document.getElementById('direct-answer-code').value = '';
-                const signal = decodeDirectSignal(document.getElementById('direct-incoming-code').value, 'offer');
+                const signal = decodePeerSignal(document.getElementById('direct-incoming-code').value, 'offer');
                 const pc = setupDirectPeerConnection();
                 await pc.setRemoteDescription(signal);
                 await pc.setLocalDescription(await pc.createAnswer());
-                await waitForDirectIce(pc);
+                await waitForPeerIce(pc);
                 if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
                     throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
                 }
-                document.getElementById('direct-answer-code').value = encodeDirectSignal(pc.localDescription);
+                document.getElementById('direct-answer-code').value = encodePeerSignal(pc.localDescription);
                 document.getElementById('direct-status').textContent = 'Answer created. Send it back to the player who made the offer.';
             } catch (error) {
                 showToast(error.message || 'Could not answer that connection offer.', 'error');
@@ -1381,7 +1412,7 @@
                 if (!directPeerConnection || !directPeerConnection.localDescription || directPeerConnection.localDescription.type !== 'offer') {
                     throw new Error('Create an offer first, then paste the answer here.');
                 }
-                const signal = decodeDirectSignal(document.getElementById('direct-incoming-code').value, 'answer');
+                const signal = decodePeerSignal(document.getElementById('direct-incoming-code').value, 'answer');
                 await directPeerConnection.setRemoteDescription(signal);
                 document.getElementById('direct-status').textContent = 'Answer received. Connecting to your friend...';
             } catch (error) {
@@ -1389,7 +1420,7 @@
             }
         }
 
-        async function copyDirectCode(id) {
+        async function copyConnectionCode(id) {
             const field = document.getElementById(id);
             if (!field.value) return showToast('Create a connection code first.', 'info');
             try {
@@ -1412,6 +1443,111 @@
                 return true;
             } catch (error) {
                 showToast(`Could not send request: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        function setupChessPeerConnection() {
+            if (!window.RTCPeerConnection) throw new Error('This browser does not support direct WebRTC connections.');
+            if (activeChessGame && !activeChessGame.settled) throw new Error('Finish your active chess match before replacing the connection.');
+            if (chessPending.size) throw new Error('Resolve the pending chess challenge before replacing the connection.');
+            if (chessPeerConnection) closeChessConnection();
+            const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+            chessPeerConnection = pc;
+            pc.ondatachannel = event => {
+                if (chessPeerConnection === pc) setupChessDataChannel(event.channel);
+            };
+            pc.onconnectionstatechange = () => {
+                if (chessPeerConnection !== pc) return;
+                if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+                    document.getElementById('chess-peer-status').textContent = `Chess connection ${pc.connectionState}.`;
+                    if (pc.connectionState === 'failed') closeChessConnection();
+                }
+            };
+            return pc;
+        }
+
+        function setupChessDataChannel(channel) {
+            chessDataChannel = channel;
+            channel.onopen = () => {
+                chessPeerName = null;
+                channel.send(JSON.stringify({ type: 'chess-hello', name: getChessDisplayName() }));
+                updateChessConnectionUI();
+            };
+            channel.onclose = () => {
+                if (chessDataChannel === channel) closeChessConnection();
+            };
+            channel.onerror = () => {
+                document.getElementById('chess-peer-status').textContent = 'Chess connection encountered an error.';
+            };
+            channel.onmessage = event => handleChessMessage(event.data);
+        }
+
+        function getChessDisplayName() {
+            const input = document.getElementById('chess-display-name');
+            const name = input.value.trim().slice(0, 24) || 'Player';
+            input.value = name;
+            return name;
+        }
+
+        async function createChessConnectionOffer() {
+            try {
+                document.getElementById('chess-offer-code').value = '';
+                const pc = setupChessPeerConnection();
+                setupChessDataChannel(pc.createDataChannel('cs2-chess', { ordered: true }));
+                await pc.setLocalDescription(await pc.createOffer());
+                await waitForPeerIce(pc);
+                if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
+                    throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
+                }
+                document.getElementById('chess-offer-code').value = encodePeerSignal(pc.localDescription);
+                document.getElementById('chess-peer-status').textContent = 'Offer code created. Share it privately with your chess opponent.';
+            } catch (error) {
+                showToast(error.message || 'Could not create chess offer.', 'error');
+            }
+        }
+
+        async function answerChessConnectionOffer() {
+            try {
+                document.getElementById('chess-answer-code').value = '';
+                const signal = decodePeerSignal(document.getElementById('chess-incoming-code').value, 'offer');
+                const pc = setupChessPeerConnection();
+                await pc.setRemoteDescription(signal);
+                await pc.setLocalDescription(await pc.createAnswer());
+                await waitForPeerIce(pc);
+                if (pc.iceGatheringState !== 'complete' || !pc.localDescription.sdp.includes('a=candidate:')) {
+                    throw new Error('Could not gather WebRTC network candidates. Check your network permissions and try again.');
+                }
+                document.getElementById('chess-answer-code').value = encodePeerSignal(pc.localDescription);
+                document.getElementById('chess-peer-status').textContent = 'Answer code created. Send it back to the player who made the offer.';
+            } catch (error) {
+                showToast(error.message || 'Could not answer the chess offer.', 'error');
+            }
+        }
+
+        async function finishChessConnection() {
+            try {
+                if (!chessPeerConnection?.localDescription || chessPeerConnection.localDescription.type !== 'offer') {
+                    throw new Error('Create a chess offer first, then paste the answer here.');
+                }
+                const signal = decodePeerSignal(document.getElementById('chess-incoming-code').value, 'answer');
+                await chessPeerConnection.setRemoteDescription(signal);
+                document.getElementById('chess-peer-status').textContent = 'Answer received. Connecting to your chess opponent...';
+            } catch (error) {
+                showToast(error.message || 'Could not finish the chess connection.', 'error');
+            }
+        }
+
+        function sendChessMessage(message) {
+            if (!chessDataChannel || chessDataChannel.readyState !== 'open') {
+                showToast('Connect to your chess opponent first.', 'error');
+                return false;
+            }
+            try {
+                chessDataChannel.send(JSON.stringify(message));
+                return true;
+            } catch (error) {
+                showToast(`Could not send chess request: ${error.message}`, 'error');
                 return false;
             }
         }
@@ -1449,7 +1585,6 @@
                 empty.className = 'text-xs text-slate-500';
                 empty.textContent = 'No pending requests.';
                 container.appendChild(empty);
-                renderChessInbox();
                 return;
             }
             directIncoming.forEach((request, id) => {
@@ -1459,8 +1594,6 @@
                 label.className = 'text-xs text-slate-200';
                 if (request.type === 'battle-invite') {
                     label.textContent = `${request.name} challenged you to a ${request.cases.length}-case battle (${formatMoney(request.cost)} entry).`;
-                } else if (request.type === 'chess-invite') {
-                    label.textContent = `${request.name} sent chess challenge ${request.code} for ${formatMoney(request.wager)} each.`;
                 } else {
                     const offeredNames = request.offeredItems.map(item => item.name).join(', ') || 'no items';
                     label.textContent = `${request.name} offers ${offeredNames} + ${formatMoney(request.offerCash)} for your items + ${formatMoney(request.requestCash)}.`;
@@ -1479,14 +1612,13 @@
                 card.append(label, actions);
                 container.appendChild(card);
             });
-            renderChessInbox();
         }
 
         function renderChessInbox() {
             const container = document.getElementById('chess-incoming-requests');
             if (!container) return;
             container.replaceChildren();
-            const challenges = Array.from(directIncoming.entries()).filter(([, request]) => request.type === 'chess-invite');
+            const challenges = Array.from(chessIncoming.entries());
             if (!challenges.length) {
                 container.textContent = 'No pending challenges.';
                 return;
@@ -1502,15 +1634,125 @@
                 const accept = document.createElement('button');
                 accept.className = 'px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold';
                 accept.textContent = 'Accept challenge';
-                accept.onclick = () => acceptDirectRequest(id);
+                accept.onclick = () => acceptChessChallenge(id);
                 const decline = document.createElement('button');
                 decline.className = 'px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold';
                 decline.textContent = 'Decline';
-                decline.onclick = () => declineDirectRequest(id);
+                decline.onclick = () => declineChessChallenge(id);
                 actions.append(accept, decline);
                 card.append(label, actions);
                 container.appendChild(card);
             });
+        }
+
+        function handleChessMessage(raw) {
+            if (typeof raw !== 'string' || raw.length > 500000) return showToast('Received an invalid chess message.', 'error');
+            let message;
+            try {
+                message = JSON.parse(raw);
+            } catch {
+                return showToast('Could not read the chess message.', 'error');
+            }
+            if (!message || typeof message.type !== 'string') return;
+            if (message.type === 'chess-hello') {
+                chessPeerName = typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend';
+                updateChessConnectionUI();
+                if (activeChessGame) {
+                    document.getElementById('chess-match-details').textContent = `${chessPeerName} • You are ${activeChessGame.color === 'w' ? 'White' : 'Black'} • ${formatMoney(activeChessGame.wager)} each • Pot ${formatMoney(activeChessGame.wager * 2)}`;
+                }
+                return;
+            }
+            if (message.type === 'chess-invite') {
+                const wager = Number(message.wager);
+                if (typeof message.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(message.id)
+                    || typeof message.code !== 'string' || !/^\d{6}$/.test(message.code)
+                    || !Number.isFinite(wager) || wager < 0.10 || wager > 1000000) {
+                    return showToast('Received an invalid chess challenge.', 'error');
+                }
+                chessIncoming.set(message.id, {
+                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
+                    code: message.code,
+                    wager: Math.round(wager * 100) / 100
+                });
+                renderChessInbox();
+                return;
+            }
+            if (message.type === 'chess-accepted') {
+                const pending = chessPending.get(message.id);
+                if (!pending || pending.type !== 'chess-challenge' || message.code !== pending.code
+                    || (activeChessGame && !activeChessGame.settled)) return;
+                chessPending.delete(message.id);
+                createChessGame(message.id, 'w', pending.wager, pending.code);
+                return;
+            }
+            if (message.type === 'chess-declined') {
+                const pending = chessPending.get(message.id);
+                if (!pending) return;
+                chessPending.delete(message.id);
+                state.balance = Number((state.balance + pending.wager).toFixed(2));
+                saveState();
+                updateHeaderUI();
+                document.getElementById('chess-created-status').textContent = 'Challenge declined; your stake was returned.';
+                document.getElementById('chess-match-status').textContent = 'Challenge declined.';
+                updateChessConnectionUI();
+                return;
+            }
+            if (message.type === 'chess-move') receiveChessMove(message);
+        }
+
+        function acceptChessChallenge(id) {
+            const request = chessIncoming.get(id);
+            if (!request) return;
+            if (activeChessGame && !activeChessGame.settled) return showToast('Finish your current chess match first.', 'info');
+            if (state.balance < request.wager) return showToast('Not enough balance to match this stake.', 'error');
+            if (!sendChessMessage({ type: 'chess-accepted', id, code: request.code })) return;
+            state.balance = Number((state.balance - request.wager).toFixed(2));
+            chessIncoming.delete(id);
+            saveState();
+            updateHeaderUI();
+            createChessGame(id, 'b', request.wager, request.code);
+            renderChessInbox();
+        }
+
+        function declineChessChallenge(id) {
+            if (!chessIncoming.has(id)) return;
+            chessIncoming.delete(id);
+            sendChessMessage({ type: 'chess-declined', id });
+            renderChessInbox();
+        }
+
+        function closeChessConnection(refundPending = true) {
+            const hadPending = chessPending.size > 0;
+            if (refundPending) {
+                chessPending.forEach(pending => {
+                    state.balance = Number((state.balance + pending.wager).toFixed(2));
+                });
+            }
+            chessPending.clear();
+            chessIncoming.clear();
+            if (refundPending && hadPending) {
+                saveState();
+                updateHeaderUI();
+            }
+            if (refundPending && activeChessGame && !activeChessGame.settled) {
+                activeChessGame.settled = true;
+                state.balance = Number((state.balance + activeChessGame.wager).toFixed(2));
+                document.getElementById('chess-match-status').textContent = 'Connection lost — your stake has been returned.';
+                document.getElementById('chess-created-status').textContent = 'Connection lost — your stake has been returned.';
+                saveState();
+                updateHeaderUI();
+                renderChessBoard();
+            }
+            const channel = chessDataChannel;
+            const pc = chessPeerConnection;
+            chessDataChannel = null;
+            chessPeerConnection = null;
+            chessPeerName = null;
+            if (channel && channel.readyState !== 'closed') channel.close();
+            if (pc && pc.signalingState !== 'closed') pc.close();
+            document.getElementById('chess-peer-status').textContent = refundPending ? 'Chess connection closed.' : 'Chess connection ended.';
+            updateChessConnectionUI();
+            renderChessInbox();
         }
 
         const CHESS_PIECE_GLYPHS = {
@@ -1550,7 +1792,7 @@
             document.getElementById('chess-created-code-wrap').classList.remove('hidden');
             document.getElementById('chess-created-code').textContent = code;
             document.getElementById('chess-created-status').textContent = 'Challenge accepted — match in progress.';
-            document.getElementById('chess-match-details').textContent = `${directPeerProfile?.name || 'Friend'} • You are ${color === 'w' ? 'White' : 'Black'} • ${formatMoney(wager)} each • Pot ${formatMoney(wager * 2)}`;
+            document.getElementById('chess-match-details').textContent = `${chessPeerName || 'Friend'} • You are ${color === 'w' ? 'White' : 'Black'} • ${formatMoney(wager)} each • Pot ${formatMoney(wager * 2)}`;
             document.getElementById('chess-match-status').textContent = 'White to move.';
             document.getElementById('chess-move-list').textContent = '—';
             renderChessBoard();
@@ -1559,13 +1801,17 @@
         }
 
         function updateChessConnectionUI() {
-            const connected = !!directDataChannel && directDataChannel.readyState === 'open';
-            const waiting = Array.from(directPending.values()).some(pending => pending.type === 'chess-challenge');
+            const connected = !!chessDataChannel && chessDataChannel.readyState === 'open';
+            const waiting = Array.from(chessPending.values()).some(pending => pending.type === 'chess-challenge');
             const status = document.getElementById('chess-peer-status');
             const button = document.getElementById('chess-challenge-btn');
             if (status) status.textContent = connected
-                ? `Connected to ${directPeerProfile?.name || 'friend'}. Set a stake and create a challenge code.`
-                : 'Connect to a friend in Direct before challenging them.';
+                ? `Chess connection active with ${chessPeerName || 'friend'}.`
+                : 'Create or join a chess connection above.';
+            const challengeStatus = document.getElementById('chess-challenge-status');
+            if (challengeStatus) challengeStatus.textContent = connected
+                ? `Connected to ${chessPeerName || 'friend'}. Set a stake and create a challenge code.`
+                : 'Connect to a friend above, then challenge them to a match.';
             if (button) button.disabled = !connected || waiting || !!(activeChessGame && !activeChessGame.settled);
             if (typeof state.chessWins === 'number') {
                 const wins = document.getElementById('chess-wins-count');
@@ -1578,13 +1824,14 @@
             const wagerValue = Number(document.getElementById('chess-wager').value);
             if (!Number.isFinite(wagerValue) || wagerValue < 0.10) return showToast('Minimum chess stake is $0.10.', 'error');
             const wager = Math.round(wagerValue * 100) / 100;
+            if (wager > 1000000) return showToast('Maximum chess stake is $1,000,000.00.', 'error');
             if (wager > state.balance) return showToast('You do not have enough balance for that stake.', 'error');
             const id = uid();
             const code = String(100000 + Math.floor(Math.random() * 900000));
-            const message = { type: 'chess-invite', id, code, name: getDirectDisplayName(), wager };
-            if (!sendDirectMessage(message)) return;
+            const message = { type: 'chess-invite', id, code, name: getChessDisplayName(), wager };
+            if (!sendChessMessage(message)) return;
             state.balance = Number((state.balance - wager).toFixed(2));
-            directPending.set(id, { type: 'chess-challenge', wager, code });
+            chessPending.set(id, { type: 'chess-challenge', wager, code });
             saveState();
             updateHeaderUI();
             updateChessConnectionUI();
@@ -1866,7 +2113,7 @@
             const selectedMove = game.selectedMoves.find(move => move.to === index);
             if (selectedMove && game.selected !== null) {
                 const moveMessage = { type: 'chess-move', gameId: game.id, from: selectedMove.from, to: selectedMove.to };
-                if (!sendDirectMessage(moveMessage)) return;
+                if (!sendChessMessage(moveMessage)) return;
                 commitChessMove(selectedMove);
                 return;
             }
@@ -2093,27 +2340,7 @@
                 renderDirectRequests();
                 return;
             }
-            if (message.type === 'chess-invite') {
-                const wager = Number(message.wager);
-                if (typeof message.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(message.id)
-                    || typeof message.code !== 'string' || !/^\d{6}$/.test(message.code)
-                    || !Number.isFinite(wager) || wager < 0.10 || wager > 1000000) {
-                    return showToast('Received an invalid chess challenge.', 'error');
-                }
-                directIncoming.set(message.id, {
-                    type: 'chess-invite',
-                    name: typeof message.name === 'string' ? message.name.slice(0, 24) : 'Friend',
-                    code: message.code,
-                    wager: Math.round(wager * 100) / 100
-                });
-                renderDirectRequests();
-                return;
-            }
-            if (message.type === 'chess-move') {
-                receiveChessMove(message);
-                return;
-            }
-            if (message.type === 'request-declined' || message.type === 'trade-accepted' || message.type === 'battle-accepted' || message.type === 'battle-result' || message.type === 'chess-accepted') {
+            if (message.type === 'request-declined' || message.type === 'trade-accepted' || message.type === 'battle-accepted' || message.type === 'battle-result') {
                 handleDirectResponse(message);
             }
         }
@@ -2121,18 +2348,6 @@
         function acceptDirectRequest(id) {
             const request = directIncoming.get(id);
             if (!request) return;
-            if (request.type === 'chess-invite') {
-                if (activeChessGame && !activeChessGame.settled) return showToast('Finish your current chess match first.', 'info');
-                if (state.balance < request.wager) return showToast('Not enough balance to match this stake.', 'error');
-                if (!sendDirectMessage({ type: 'chess-accepted', id, code: request.code })) return;
-                state.balance = Number((state.balance - request.wager).toFixed(2));
-                directIncoming.delete(id);
-                saveState();
-                updateHeaderUI();
-                createChessGame(id, 'b', request.wager, request.code);
-                renderDirectRequests();
-                return;
-            }
             if (request.type === 'battle-invite') {
                 if (!request.cases.length || request.cases.some(item => !item)) return showToast('One or more cases are unavailable in your simulator.', 'error');
                 const cost = request.cases.reduce((total, item) => total + item.price, 0);
@@ -2185,19 +2400,10 @@
         function handleDirectResponse(message) {
             const pending = directPending.get(message.id);
             if (!pending) return;
-            if (message.type === 'chess-accepted' && pending.type === 'chess-challenge') {
-                if (message.code !== pending.code || (activeChessGame && !activeChessGame.settled)) return;
-                directPending.delete(message.id);
-                createChessGame(message.id, 'w', pending.wager, pending.code);
-                return;
-            }
             if (message.type === 'request-declined') {
                 refundDirectPending(pending);
                 directPending.delete(message.id);
                 document.getElementById('direct-status').textContent = 'Your request was declined; your reserved items and cash were returned.';
-                document.getElementById('chess-created-status').textContent = 'Challenge declined; your stake was returned.';
-                document.getElementById('chess-match-status').textContent = 'Challenge declined.';
-                updateChessConnectionUI();
                 return;
             }
             if (message.type === 'trade-accepted' && pending.type === 'trade') {
@@ -2254,8 +2460,6 @@
         function refundDirectPending(pending) {
             if (pending.type === 'battle' || pending.type === 'battle-receiver') {
                 state.balance += pending.cost;
-            } else if (pending.type === 'chess-challenge') {
-                state.balance = Number((state.balance + pending.wager).toFixed(2));
             } else if (pending.type === 'trade') {
                 state.balance += pending.offerCash;
                 state.inventory.unshift(...pending.offeredItems);
@@ -2270,15 +2474,6 @@
             if (refundPending) directPending.forEach(pending => refundDirectPending(pending));
             directPending.clear();
             directIncoming.clear();
-            if (refundPending && activeChessGame && !activeChessGame.settled) {
-                activeChessGame.settled = true;
-                state.balance = Number((state.balance + activeChessGame.wager).toFixed(2));
-                document.getElementById('chess-match-status').textContent = 'Connection lost — your stake has been returned.';
-                document.getElementById('chess-created-status').textContent = 'Connection lost — your stake has been returned.';
-                saveState();
-                updateHeaderUI();
-                renderChessBoard();
-            }
             if (directDataChannel && directDataChannel.readyState !== 'closed') directDataChannel.close();
             if (directPeerConnection && directPeerConnection.signalingState !== 'closed') directPeerConnection.close();
             directDataChannel = null;
@@ -2287,7 +2482,6 @@
             document.getElementById('direct-connected-panel').classList.add('hidden');
             document.getElementById('direct-status').textContent = refundPending ? 'Disconnected. Any pending offers were returned.' : 'Disconnected.';
             renderDirectRequests();
-            updateChessConnectionUI();
         }
 
         /* =========================================================
