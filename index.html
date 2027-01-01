@@ -50,6 +50,41 @@
             75% { transform: translateX(6px); }
         }
         .shake { animation: shake 0.25s ease-in-out 2; }
+        .mine-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(48px, 1fr));
+            gap: 10px;
+        }
+        .mine-cell {
+            aspect-ratio: 1;
+            border: 1px solid #263044;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #1b2434, #121722);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(20px, 5vw, 34px);
+            font-weight: 900;
+            transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+        }
+        .mine-cell:not(:disabled):hover {
+            transform: translateY(-2px);
+            border-color: rgba(251, 191, 36, 0.65);
+        }
+        .mine-cell.safe {
+            background: linear-gradient(145deg, rgba(16,185,129,0.35), rgba(16,185,129,0.12));
+            border-color: rgba(16,185,129,0.75);
+            color: #6ee7b7;
+        }
+        .mine-cell.mine {
+            background: linear-gradient(145deg, rgba(244,63,94,0.38), rgba(244,63,94,0.12));
+            border-color: rgba(244,63,94,0.8);
+            color: #fb7185;
+        }
+        @media (max-width: 520px) {
+            .mine-grid { gap: 7px; }
+            .mine-cell { border-radius: 10px; }
+        }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #0b0e14; }
         ::-webkit-scrollbar-thumb { background: #263044; border-radius: 4px; }
@@ -86,6 +121,7 @@
                 <button data-tab="battles" onclick="switchTab('battles')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Battles</button>
                 <button data-tab="trades" onclick="switchTab('trades')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Trades</button>
                 <button data-tab="market" onclick="switchTab('market')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Market</button>
+                <button data-tab="mines" onclick="switchTab('mines')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Mines</button>
                 <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1">
                     Inventory <span id="inv-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-md bg-bgDark text-slate-300">0</span>
                 </button>
@@ -239,6 +275,56 @@
                     <button onclick="simulateBuyerActivity(true)" class="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-bold">Simulate Buyer Activity</button>
                 </div>
                 <div id="market-mylistings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- MINES VIEW -->
+        <section id="view-mines" class="hidden">
+            <div class="mb-5">
+                <h1 class="text-2xl font-black text-white">Mines</h1>
+                <p class="text-sm text-slate-400">Reveal gems, avoid the mines, and cash out whenever you choose.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,520px)] gap-5 items-start">
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Bet Amount</label>
+                    <div class="relative mb-3">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">$</span>
+                        <input id="mines-bet" type="number" min="0.10" step="0.10" value="10.00" class="w-full bg-bgDark border border-borderSubtle rounded-xl pl-7 pr-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 mb-4">
+                        <button onclick="setMinesBetFraction(0.5)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">½</button>
+                        <button onclick="setMinesBetFraction(1)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Max</button>
+                        <button onclick="adjustMinesBet(2)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">2×</button>
+                        <button onclick="adjustMinesBet(0.5)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">½×</button>
+                    </div>
+
+                    <label for="mines-count" class="block text-xs font-bold text-slate-300 mb-1.5">Mines</label>
+                    <select id="mines-count" class="w-full bg-bgDark border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white mb-4">
+                        <option value="3">3 mines — 1.08× starts</option>
+                        <option value="5" selected>5 mines — 1.15× starts</option>
+                        <option value="8">8 mines — 1.34× starts</option>
+                        <option value="10">10 mines — 1.56× starts</option>
+                    </select>
+
+                    <button id="mines-start-btn" onclick="startMinesGame()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bgDark font-black text-sm transition-colors">Start Game</button>
+                    <button id="mines-cashout-btn" onclick="cashOutMines()" disabled class="w-full mt-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-bgDark font-black text-sm transition-colors">Cash Out</button>
+
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <div class="bg-bgDark border border-borderSubtle rounded-xl p-3">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Safe Tiles</div>
+                            <div id="mines-safe-count" class="text-lg font-black text-emerald-400">0</div>
+                        </div>
+                        <div class="bg-bgDark border border-borderSubtle rounded-xl p-3">
+                            <div class="text-[10px] font-bold uppercase text-slate-500">Payout</div>
+                            <div id="mines-payout" class="text-lg font-black text-white">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 sm:p-5">
+                    <div id="mines-status" class="text-xs font-bold text-slate-400 mb-3">Set your bet and start a round.</div>
+                    <div id="mines-grid" class="mine-grid"></div>
+                </div>
             </div>
         </section>
 
@@ -513,7 +599,15 @@
             adminUnlocked: false,
             equippedNametag: null,
             equippedBanner: null,
-            equippedBadge: null
+            equippedBadge: null,
+            mines: {
+                active: false,
+                mineCount: 5,
+                bet: 0,
+                safeCount: 0,
+                minesSet: new Set(),
+                revealed: new Set()
+            }
         };
 
         let audioCtx = null;
@@ -743,7 +837,7 @@
         }
 
         function switchTab(tab) {
-            ['cases', 'opener', 'battles', 'trades', 'market', 'inventory'].forEach(t => {
+            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'inventory'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -754,6 +848,164 @@
             if (tab === 'market') { renderMarketBrowse(); renderMyListings(); }
             if (tab === 'battles') renderBattlePicker();
             if (tab === 'trades') renderTrades();
+            if (tab === 'mines') renderMinesGrid();
+        }
+
+        /* =========================================================
+         * MINES GAME
+         * ========================================================= */
+        function setMinesBetFraction(fraction) {
+            if (state.mines.active) return showToast('Cash out or finish this round first.', 'info');
+            const bet = Math.max(0.10, state.balance * fraction);
+            document.getElementById('mines-bet').value = bet.toFixed(2);
+        }
+
+        function adjustMinesBet(multiplier) {
+            if (state.mines.active) return showToast('Cash out or finish this round first.', 'info');
+            const input = document.getElementById('mines-bet');
+            const current = parseFloat(input.value) || 0.10;
+            input.value = Math.max(0.10, Math.min(state.balance, current * multiplier)).toFixed(2);
+        }
+
+        function getMinesMultiplier(safeCount, mineCount) {
+            let multiplier = 1;
+            for (let i = 0; i < safeCount; i++) {
+                multiplier *= (25 - i) / (25 - mineCount - i);
+            }
+            return multiplier * 0.97;
+        }
+
+        function startMinesGame() {
+            if (state.mines.active) return showToast('Round already in progress.', 'info');
+            const bet = parseFloat(document.getElementById('mines-bet').value);
+            const mineCount = parseInt(document.getElementById('mines-count').value, 10);
+            if (!Number.isFinite(bet) || bet < 0.10) return showToast('Minimum bet is $0.10.', 'error');
+            if (bet > state.balance) return showToast('Insufficient balance.', 'error');
+
+            state.balance -= bet;
+            saveState();
+            updateHeaderUI();
+
+            const positions = Array.from({ length: 25 }, (_, i) => i);
+            for (let i = positions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [positions[i], positions[j]] = [positions[j], positions[i]];
+            }
+
+            state.mines = {
+                active: true,
+                mineCount,
+                bet,
+                safeCount: 0,
+                minesSet: new Set(positions.slice(0, mineCount)),
+                revealed: new Set()
+            };
+            document.getElementById('mines-start-btn').textContent = 'Round in Progress';
+            document.getElementById('mines-start-btn').disabled = true;
+            document.getElementById('mines-cashout-btn').disabled = true;
+            document.getElementById('mines-status').textContent = 'Choose a tile — every gem increases your payout.';
+            updateMinesSummary();
+            renderMinesGrid();
+        }
+
+        function renderMinesGrid() {
+            const grid = document.getElementById('mines-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'mine-cell';
+                cell.dataset.index = i;
+                cell.textContent = state.mines.revealed.has(i) ? '◆' : '?';
+                if (state.mines.revealed.has(i)) {
+                    cell.disabled = true;
+                    cell.classList.add('safe');
+                } else if (state.mines.active) {
+                    cell.onclick = () => revealMineTile(i);
+                } else {
+                    cell.onclick = null;
+                    cell.disabled = true;
+                }
+                grid.appendChild(cell);
+            }
+        }
+
+        function revealMineTile(index) {
+            const game = state.mines;
+            if (!game.active || game.revealed.has(index)) return;
+
+            if (game.minesSet.has(index)) {
+                game.active = false;
+                game.revealed.add(index);
+                for (const mineIndex of game.minesSet) {
+                    const mineCell = document.querySelector(`.mine-cell[data-index="${mineIndex}"]`);
+                    if (mineCell) {
+                        mineCell.textContent = '✹';
+                        mineCell.disabled = true;
+                        mineCell.classList.add('mine');
+                    }
+                }
+                const hitCell = document.querySelector(`.mine-cell[data-index="${index}"]`);
+                if (hitCell) hitCell.classList.add('mine');
+                document.getElementById('mines-status').textContent = `Mine hit — you lost ${formatMoney(game.bet)}.`;
+                document.getElementById('mines-payout').textContent = '$0.00';
+                finishMinesRound();
+                showToast(`Mine hit! Lost ${formatMoney(game.bet)}.`, 'error');
+                return;
+            }
+
+            game.revealed.add(index);
+            game.safeCount += 1;
+            const cell = document.querySelector(`.mine-cell[data-index="${index}"]`);
+            if (cell) {
+                cell.textContent = '◆';
+                cell.disabled = true;
+                cell.classList.add('safe');
+            }
+
+            const payout = game.bet * getMinesMultiplier(game.safeCount, game.mineCount);
+            document.getElementById('mines-payout').textContent = formatMoney(payout);
+            document.getElementById('mines-safe-count').textContent = game.safeCount;
+            document.getElementById('mines-cashout-btn').disabled = false;
+            document.getElementById('mines-status').textContent = `Gem found! Cash out for ${formatMoney(payout)} or keep revealing.`;
+
+            if (game.safeCount === 25 - game.mineCount) {
+                cashOutMines();
+            }
+        }
+
+        function updateMinesSummary() {
+            document.getElementById('mines-safe-count').textContent = state.mines.safeCount;
+            if (state.mines.safeCount > 0) {
+                const payout = state.mines.bet * getMinesMultiplier(state.mines.safeCount, state.mines.mineCount);
+                document.getElementById('mines-payout').textContent = formatMoney(payout);
+            } else {
+                document.getElementById('mines-payout').textContent = formatMoney(0);
+            }
+        }
+
+        function cashOutMines() {
+            const game = state.mines;
+            if (!game.active || game.safeCount < 1) return;
+            const payout = game.bet * getMinesMultiplier(game.safeCount, game.mineCount);
+            state.balance += payout;
+            game.active = false;
+            saveState();
+            updateHeaderUI();
+            document.getElementById('mines-status').textContent = `Cashed out ${formatMoney(payout)} successfully.`;
+            document.getElementById('mines-payout').textContent = formatMoney(payout);
+            finishMinesRound();
+            showToast(`Cashed out ${formatMoney(payout)}!`, 'success');
+        }
+
+        function finishMinesRound() {
+            document.getElementById('mines-start-btn').textContent = 'Start New Game';
+            document.getElementById('mines-start-btn').disabled = false;
+            document.getElementById('mines-cashout-btn').disabled = true;
+            saveState();
+            updateHeaderUI();
+            document.querySelectorAll('.mine-cell').forEach(cell => cell.disabled = true);
         }
 
         /* =========================================================
@@ -1687,6 +1939,7 @@
             renderCasesGrid();
             generateCommunityMarketListings(16);
             generateTradeOffers();
+            renderMinesGrid();
             scheduleNextMarketUpdate();
             document.getElementById('loading-overlay').classList.add('hidden');
             setInterval(() => {
