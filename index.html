@@ -81,6 +81,28 @@
             border-color: rgba(244,63,94,0.8);
             color: #fb7185;
         }
+        .blackjack-card {
+            width: 62px;
+            height: 88px;
+            border: 1px solid rgba(15, 23, 42, 0.25);
+            border-radius: 9px;
+            background: linear-gradient(145deg, #fff, #e2e8f0);
+            color: #172033;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 7px;
+            font-weight: 900;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+        }
+        .blackjack-card.red { color: #dc2626; }
+        .blackjack-card .card-center { align-self: center; font-size: 30px; line-height: 1; }
+        .blackjack-card .card-corner:last-child { align-self: flex-end; transform: rotate(180deg); }
+        .blackjack-card.back {
+            border: 2px solid rgba(255,255,255,0.7);
+            background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 5px, #1e3a8a 5px, #1e3a8a 10px);
+            box-shadow: inset 0 0 0 4px #1e3a8a, 0 5px 12px rgba(0,0,0,0.25);
+        }
         @media (max-width: 520px) {
             .mine-grid { gap: 7px; }
             .mine-cell { border-radius: 10px; }
@@ -177,6 +199,7 @@
                 <button data-tab="trades" onclick="switchTab('trades')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Trades</button>
                 <button data-tab="market" onclick="switchTab('market')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Market</button>
                 <button data-tab="mines" onclick="switchTab('mines')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Mines</button>
+                <button data-tab="blackjack" onclick="switchTab('blackjack')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Blackjack</button>
                 <button data-tab="chess" onclick="switchTab('chess')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Chess</button>
                 <button data-tab="direct" onclick="switchTab('direct')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white">Direct</button>
                 <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-tab px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors whitespace-nowrap text-slate-400 hover:text-white flex items-center gap-1">
@@ -426,6 +449,55 @@
                 <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4 sm:p-5">
                     <div id="mines-status" class="text-xs font-bold text-slate-400 mb-3">Set your bet and start a round.</div>
                     <div id="mines-grid" class="mine-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BLACKJACK VIEW -->
+        <section id="view-blackjack" class="hidden">
+            <div class="mb-5">
+                <h1 class="text-2xl font-black text-white">Blackjack</h1>
+                <p class="text-sm text-slate-400">Play your hand against the dealer using your simulator balance. No real money.</p>
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-[280px_minmax(0,1fr)] gap-5 items-start">
+                <div class="bg-panelDark border border-borderSubtle rounded-2xl p-4">
+                    <label for="blackjack-bet" class="block text-xs font-bold text-slate-300 mb-1.5">Bet Amount</label>
+                    <div class="relative mb-3">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">$</span>
+                        <input id="blackjack-bet" type="number" min="0.10" step="0.10" value="10.00" class="w-full bg-bgDark border border-borderSubtle rounded-xl pl-7 pr-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 mb-4">
+                        <button onclick="setBlackjackBetFraction(0.5)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">½</button>
+                        <button onclick="setBlackjackBetFraction(1)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">Max</button>
+                        <button onclick="adjustBlackjackBet(2)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">2×</button>
+                        <button onclick="adjustBlackjackBet(0.5)" class="py-1.5 rounded-lg bg-bgDark border border-borderSubtle text-[10px] font-bold text-slate-300">½×</button>
+                    </div>
+                    <button id="blackjack-deal-btn" onclick="startBlackjackHand()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-bgDark font-black text-sm transition-colors">Deal Hand</button>
+                    <div class="mt-4 rounded-xl border border-borderSubtle bg-bgDark p-3 text-[10px] leading-relaxed text-slate-400">
+                        Blackjack pays 3:2. A regular win pays 1:1, and a tie returns your bet. Dealer stands on all 17s. Double down is available on your first two cards.
+                    </div>
+                </div>
+                <div class="rounded-2xl border border-emerald-900/80 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-950 p-4 sm:p-6 shadow-xl">
+                    <div id="blackjack-status" class="text-center text-sm font-black text-white mb-5" aria-live="polite">Place a bet and deal to start.</div>
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h2 class="text-xs font-black uppercase tracking-widest text-emerald-100/80">Dealer</h2>
+                            <span id="blackjack-dealer-total" class="text-xs font-bold text-emerald-100/70">—</span>
+                        </div>
+                        <div id="blackjack-dealer-hand" class="flex flex-wrap gap-2 min-h-24 items-center"></div>
+                    </div>
+                    <div class="border-t border-emerald-200/10 pt-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h2 class="text-xs font-black uppercase tracking-widest text-emerald-100/80">Your hand</h2>
+                            <span id="blackjack-player-total" class="text-xs font-bold text-emerald-100/70">—</span>
+                        </div>
+                        <div id="blackjack-player-hand" class="flex flex-wrap gap-2 min-h-24 items-center"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-5">
+                        <button id="blackjack-hit-btn" onclick="hitBlackjack()" disabled class="py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-950 text-xs font-black">Hit</button>
+                        <button id="blackjack-stand-btn" onclick="standBlackjack()" disabled class="py-2.5 rounded-xl bg-slate-100 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-slate-900 text-xs font-black">Stand</button>
+                        <button id="blackjack-double-btn" onclick="doubleBlackjack()" disabled class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-amber-950 text-xs font-black">Double</button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -914,6 +986,15 @@
             equippedBannerUid: null,
             equippedBadge: null,
             chessWins: 0,
+            blackjack: {
+                active: false,
+                bet: 0,
+                doubled: false,
+                deck: [],
+                playerHand: [],
+                dealerHand: [],
+                result: ''
+            },
             mines: {
                 active: false,
                 mineCount: 5,
@@ -1058,6 +1139,7 @@
                     equippedBannerUid: state.equippedBannerUid,
                     equippedBadge: state.equippedBadge,
                     chessWins: state.chessWins,
+                    blackjack: state.blackjack,
                     liveDrops: state.liveDrops
                 }));
             } catch (e) {}
@@ -1082,6 +1164,18 @@
                 if (typeof parsed.equippedBannerUid === 'string') state.equippedBannerUid = parsed.equippedBannerUid;
                 if (parsed.equippedBadge) state.equippedBadge = parsed.equippedBadge;
                 if (Number.isInteger(parsed.chessWins) && parsed.chessWins >= 0) state.chessWins = parsed.chessWins;
+                if (parsed.blackjack && typeof parsed.blackjack.active === 'boolean'
+                    && Number.isFinite(parsed.blackjack.bet) && parsed.blackjack.bet >= 0
+                    && Array.isArray(parsed.blackjack.deck)
+                    && parsed.blackjack.deck.every(isBlackjackCard)
+                    && Array.isArray(parsed.blackjack.playerHand)
+                    && parsed.blackjack.playerHand.every(isBlackjackCard)
+                    && Array.isArray(parsed.blackjack.dealerHand)
+                    && parsed.blackjack.dealerHand.every(isBlackjackCard)
+                    && typeof parsed.blackjack.doubled === 'boolean'
+                    && typeof parsed.blackjack.result === 'string') {
+                    state.blackjack = parsed.blackjack;
+                }
                 if (Array.isArray(parsed.liveDrops)) state.liveDrops = parsed.liveDrops.slice(0, 20);
             } catch (e) {}
         }
@@ -1276,7 +1370,7 @@
         }
 
         function switchTab(tab) {
-            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'chess', 'direct', 'inventory'].forEach(t => {
+            ['cases', 'opener', 'battles', 'trades', 'market', 'mines', 'blackjack', 'chess', 'direct', 'inventory'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -1288,6 +1382,7 @@
             if (tab === 'battles') renderBattlePicker();
             if (tab === 'trades') renderTrades();
             if (tab === 'mines') renderMinesGrid();
+            if (tab === 'blackjack') renderBlackjack();
             if (tab === 'cases') renderLiveDrops();
             if (tab === 'direct') renderDirectTradeItems();
             if (tab === 'chess') {
@@ -2645,6 +2740,216 @@
         }
 
         /* =========================================================
+         * BLACKJACK GAME
+         * ========================================================= */
+        const BLACKJACK_RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        const BLACKJACK_SUITS = ['♠', '♥', '♦', '♣'];
+
+        function isBlackjackCard(card) {
+            return card && BLACKJACK_RANKS.includes(card.rank) && BLACKJACK_SUITS.includes(card.suit);
+        }
+
+        function createBlackjackDeck() {
+            const deck = BLACKJACK_SUITS.flatMap(suit => BLACKJACK_RANKS.map(rank => ({ rank, suit })));
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        function drawBlackjackCard(game) {
+            if (!game.deck.length) game.deck = createBlackjackDeck();
+            return game.deck.pop();
+        }
+
+        function getBlackjackHandValue(hand) {
+            let total = 0;
+            let aces = 0;
+            for (const card of hand) {
+                if (card.rank === 'A') {
+                    total += 11;
+                    aces += 1;
+                } else {
+                    total += ['K', 'Q', 'J'].includes(card.rank) ? 10 : Number(card.rank);
+                }
+            }
+            while (total > 21 && aces > 0) {
+                total -= 10;
+                aces -= 1;
+            }
+            return total;
+        }
+
+        function isNaturalBlackjack(hand) {
+            return hand.length === 2 && getBlackjackHandValue(hand) === 21;
+        }
+
+        function setBlackjackBetFraction(fraction) {
+            if (state.blackjack.active) return showToast('Finish this hand before changing your bet.', 'info');
+            document.getElementById('blackjack-bet').value = Math.max(0.10, state.balance * fraction).toFixed(2);
+        }
+
+        function adjustBlackjackBet(multiplier) {
+            if (state.blackjack.active) return showToast('Finish this hand before changing your bet.', 'info');
+            const input = document.getElementById('blackjack-bet');
+            const current = parseFloat(input.value) || 0.10;
+            input.value = Math.max(0.10, Math.min(state.balance, current * multiplier)).toFixed(2);
+        }
+
+        function startBlackjackHand() {
+            if (state.blackjack.active) return showToast('Finish your current hand first.', 'info');
+            const rawBet = parseFloat(document.getElementById('blackjack-bet').value);
+            if (!Number.isFinite(rawBet) || rawBet < 0.10) return showToast('Minimum bet is $0.10.', 'error');
+            const bet = Number(rawBet.toFixed(2));
+            if (bet > state.balance) return showToast('Insufficient balance.', 'error');
+
+            state.balance = Number((state.balance - bet).toFixed(2));
+            state.blackjack = {
+                active: true,
+                bet,
+                doubled: false,
+                deck: createBlackjackDeck(),
+                playerHand: [],
+                dealerHand: [],
+                result: 'Your turn — hit, stand, or double down.'
+            };
+            const game = state.blackjack;
+            game.playerHand.push(drawBlackjackCard(game), drawBlackjackCard(game));
+            game.dealerHand.push(drawBlackjackCard(game), drawBlackjackCard(game));
+
+            saveState();
+            updateHeaderUI();
+            if (isNaturalBlackjack(game.playerHand) || isNaturalBlackjack(game.dealerHand)) {
+                const playerNatural = isNaturalBlackjack(game.playerHand);
+                const dealerNatural = isNaturalBlackjack(game.dealerHand);
+                if (playerNatural && dealerNatural) {
+                    settleBlackjack(Number(game.bet.toFixed(2)), `Push — both have blackjack. ${formatMoney(game.bet)} returned.`);
+                } else if (playerNatural) {
+                    const payout = Number((game.bet * 2.5).toFixed(2));
+                    settleBlackjack(payout, `Blackjack! You win ${formatMoney(payout)} total (3:2 payout).`);
+                } else {
+                    settleBlackjack(0, `Dealer has blackjack — you lose ${formatMoney(game.bet)}.`);
+                }
+                return;
+            }
+            renderBlackjack();
+        }
+
+        function settleBlackjack(payout, result) {
+            const game = state.blackjack;
+            if (!game.active) return;
+            game.active = false;
+            game.result = result;
+            state.balance = Number((state.balance + payout).toFixed(2));
+            saveState();
+            updateHeaderUI();
+            renderBlackjack();
+        }
+
+        function finishBlackjackDealerTurn() {
+            const game = state.blackjack;
+            if (!game.active) return;
+            while (getBlackjackHandValue(game.dealerHand) < 17) {
+                game.dealerHand.push(drawBlackjackCard(game));
+            }
+
+            const playerTotal = getBlackjackHandValue(game.playerHand);
+            const dealerTotal = getBlackjackHandValue(game.dealerHand);
+            if (dealerTotal > 21 || playerTotal > dealerTotal) {
+                const payout = Number((game.bet * 2).toFixed(2));
+                settleBlackjack(payout, `You win ${formatMoney(payout)} total.`);
+            } else if (playerTotal === dealerTotal) {
+                settleBlackjack(Number(game.bet.toFixed(2)), `Push — your ${formatMoney(game.bet)} bet is returned.`);
+            } else {
+                settleBlackjack(0, `Dealer wins ${dealerTotal} to ${playerTotal} — you lose ${formatMoney(game.bet)}.`);
+            }
+        }
+
+        function hitBlackjack() {
+            const game = state.blackjack;
+            if (!game.active) return;
+            game.playerHand.push(drawBlackjackCard(game));
+            const total = getBlackjackHandValue(game.playerHand);
+            if (total > 21) {
+                settleBlackjack(0, `Bust with ${total} — you lose ${formatMoney(game.bet)}.`);
+                return;
+            }
+            if (total === 21) {
+                finishBlackjackDealerTurn();
+                return;
+            }
+            game.result = 'Your turn — hit or stand.';
+            saveState();
+            renderBlackjack();
+        }
+
+        function standBlackjack() {
+            if (!state.blackjack.active) return;
+            finishBlackjackDealerTurn();
+        }
+
+        function doubleBlackjack() {
+            const game = state.blackjack;
+            if (!game.active || game.playerHand.length !== 2 || game.doubled) return;
+            if (state.balance < game.bet) return showToast('Not enough balance to double down.', 'error');
+            state.balance = Number((state.balance - game.bet).toFixed(2));
+            game.bet = Number((game.bet * 2).toFixed(2));
+            game.doubled = true;
+            game.playerHand.push(drawBlackjackCard(game));
+            if (getBlackjackHandValue(game.playerHand) > 21) {
+                settleBlackjack(0, `Bust — you lose your doubled bet of ${formatMoney(game.bet)}.`);
+                return;
+            }
+            finishBlackjackDealerTurn();
+        }
+
+        function createBlackjackCardElement(card, hidden = false) {
+            const element = document.createElement('div');
+            element.className = `blackjack-card${hidden ? ' back' : card.suit === '♥' || card.suit === '♦' ? ' red' : ''}`;
+            if (hidden) return element;
+            const corner = document.createElement('span');
+            corner.className = 'card-corner';
+            corner.textContent = `${card.rank}${card.suit}`;
+            const center = document.createElement('span');
+            center.className = 'card-center';
+            center.textContent = card.suit;
+            const lowerCorner = document.createElement('span');
+            lowerCorner.className = 'card-corner';
+            lowerCorner.textContent = `${card.rank}${card.suit}`;
+            element.append(corner, center, lowerCorner);
+            return element;
+        }
+
+        function renderBlackjack() {
+            const game = state.blackjack;
+            if (!game) return;
+            const dealerHand = document.getElementById('blackjack-dealer-hand');
+            const playerHand = document.getElementById('blackjack-player-hand');
+            if (!dealerHand || !playerHand) return;
+            dealerHand.replaceChildren();
+            playerHand.replaceChildren();
+            game.dealerHand.forEach((card, index) => {
+                dealerHand.appendChild(createBlackjackCardElement(card, game.active && index === 1));
+            });
+            game.playerHand.forEach(card => playerHand.appendChild(createBlackjackCardElement(card)));
+
+            document.getElementById('blackjack-dealer-total').textContent = game.dealerHand.length
+                ? (game.active ? 'Hole card hidden' : `Total: ${getBlackjackHandValue(game.dealerHand)}`)
+                : '—';
+            document.getElementById('blackjack-player-total').textContent = game.playerHand.length
+                ? `Total: ${getBlackjackHandValue(game.playerHand)}`
+                : '—';
+            document.getElementById('blackjack-status').textContent = game.result || 'Place a bet and deal to start.';
+            document.getElementById('blackjack-deal-btn').disabled = game.active;
+            document.getElementById('blackjack-bet').disabled = game.active;
+            document.getElementById('blackjack-hit-btn').disabled = !game.active;
+            document.getElementById('blackjack-stand-btn').disabled = !game.active;
+            document.getElementById('blackjack-double-btn').disabled = !game.active
+                || game.doubled || game.playerHand.length !== 2 || state.balance < game.bet;
+        }
+
+        /* =========================================================
          * MINES GAME
          * ========================================================= */
         function setMinesBetFraction(fraction) {
@@ -3769,6 +4074,7 @@
             generateTradeOffers();
             renderLiveDrops();
             renderMinesGrid();
+            renderBlackjack();
             scheduleNextMarketUpdate();
             document.getElementById('loading-overlay').classList.add('hidden');
             setInterval(() => {
