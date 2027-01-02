@@ -870,6 +870,7 @@
         };
 
         const DEFAULT_ODDS = { blue: 79.92, purple: 15.98, pink: 3.20, red: 0.64, gold: 0.26 };
+        const ORIGINAL_CASE_PRICE_MULTIPLIER = 2.5;
 
         const WEARS = [
             { name: 'Factory New',   min: 0.00, max: 0.07, mult: 1.60 },
@@ -4031,6 +4032,12 @@
                 const sub = document.getElementById('cases-subtitle');
                 if (sub) sub.textContent = `${builtCases.length} official CS2 cases (offline preview mode) + 5 Custom Flex Vaults.`;
             }
+
+            builtCases.forEach(gameCase => {
+                if (!gameCase.isFlex) {
+                    gameCase.price = Math.round(Math.round(gameCase.price * 100) * ORIGINAL_CASE_PRICE_MULTIPLIER) / 100;
+                }
+            });
 
             // Build the 5 Ultra-Expensive Custom Flex Cases (100% Profile Customization — No Guns!)
             const allStandard = Array.from(poolMap.values());
